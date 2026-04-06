@@ -1,0 +1,310 @@
+{
+  "Routes": [
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // AUTH SERVICE  →  http://localhost:5034
+    // ─────────────────────────────────────────────────────────────────────────
+
+    {
+      "UpstreamPathTemplate": "/gateway/auth/register",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/user/register",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/auth/login",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/user/Login",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/auth/logout",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/user/logout",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/auth/refresh-token",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/user/refresh-token",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/auth/profile",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/user/ViewProfile",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/auth/change-password",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/user/ChangePassword",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/auth/delete",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/user/DeleteUser",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/auth/send-email-confirmation",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/user/send-email-confirmation",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/auth/users",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/user/GetAllUsers",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5034 } ]
+    },
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // POLICY SERVICE  →  http://localhost:5296
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Premium calculators (no auth required)
+    {
+      "UpstreamPathTemplate": "/gateway/policies/premium/health",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/premium/health",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/policies/premium/car",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/premium/car",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/policies/premium/home",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/premium/home",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+
+    // Customer policy operations
+    {
+      "UpstreamPathTemplate": "/gateway/policies/health",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/policy/health",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/policies/car",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/policy/car",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/policies/home",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/policy/home",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/policies/my-policies",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/policy/my-policies",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/policies/{id}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/policy/{id}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/policies/{id}/cancel",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/policy/{id}/cancel",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+
+    // Payment
+    {
+      "UpstreamPathTemplate": "/gateway/policies/{policyId}/pay",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/payment/{policyId}/pay",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/policies/{policyId}/payment-history",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/payment/{policyId}/history",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CLAIM SERVICE  →  http://localhost:5199  (customer routes only)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    {
+      "UpstreamPathTemplate": "/gateway/claims/initiate",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/claims/Initiate_Claim",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5199 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/claims",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/claims/Get_All_Claims",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5199 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/claims/{id}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/claims/{id}/GetClaimStatus",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5199 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/claims/{id}/submit",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/claims/{id}/Submit_Claim",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5199 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/claims/{id}/documents",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/claims/{id}/Upload_Documents",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5199 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/claims/{id}/documents",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/claims/{id}/Get_Documents",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5199 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/claims/{id}/documents/download",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/claims/{id}/documents/download",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5199 } ]
+    },
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // ADMIN SERVICE  →  http://localhost:5072  (admin routes only)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Admin — Claims
+    {
+      "UpstreamPathTemplate": "/gateway/admin/claims",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/admin/claims",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5072 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/claims/{id}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/admin/claims/{id}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5072 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/claims/{id}/documents",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/admin/claims/{id}/documents",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5072 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/claims/{id}/documents/download",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/admin/claims/{id}/documents/download",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5072 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/claims/{id}/review",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/admin/claims/{id}/review",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5072 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/claims/{id}/approve",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/admin/claims/{id}/approve",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5072 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/claims/{id}/reject",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/admin/claims/{id}/reject",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5072 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/claims/{id}/close",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/admin/claims/{id}/close",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5072 } ]
+    },
+
+    // Admin — Policies (served by PolicyService via AdminController)
+    {
+      "UpstreamPathTemplate": "/gateway/admin/policies",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/admin/policies",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/policies/{id}",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/admin/policies/{id}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/policies/{id}/cancel",
+      "UpstreamHttpMethod": [ "POST" ],
+      "DownstreamPathTemplate": "/api/admin/policies/{id}/cancel",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/admin/stats",
+      "UpstreamHttpMethod": [ "GET" ],
+      "DownstreamPathTemplate": "/api/admin/stats",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [ { "Host": "localhost", "Port": 5296 } ]
+    }
+
+  ],
+
+  "GlobalConfiguration": {
+    "BaseUrl": "http://localhost:5242"
+  }
+}

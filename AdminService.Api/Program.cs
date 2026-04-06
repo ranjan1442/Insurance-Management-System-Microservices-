@@ -1,0 +1,103 @@
+using AdminService.Application.IClients;
+using AdminService.Application.IServices;
+using AdminService.Application.Services;
+using AdminService.Infrastructure.Clients;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+
+namespace AdminService.Api
+{
+	public class Program
+	{
+		public static void Main(string[] args)
+		{
+			var builder = WebApplication.CreateBuilder(args);
+
+			// HttpClient for ClaimService — AdminService communicates via HTTP, not DB
+			builder.Services.AddHttpClient<IClaimServiceClient, ClaimServiceClient>(client =>
+			{
+				client.BaseAddress = new Uri(builder.Configuration["Services:ClaimService"]!);
+			});
+
+			// Required to access the incoming HTTP request inside ClaimServiceClient
+			builder.Services.AddHttpContextAccessor();
+
+			// Application service
+			builder.Services.AddScoped<IAdminClaimService, AdminClaimService>();
+
+			builder.Services.AddControllers()
+				.AddJsonOptions(options =>
+				{
+					options.JsonSerializerOptions.Converters.Add(
+						new System.Text.Json.Serialization.JsonStringEnumConverter(
+							System.Text.Json.JsonNamingPolicy.CamelCase,
+							allowIntegerValues: true));
+				});
+
+			builder.Services.AddEndpointsApiExplorer();
+			builder.Services.AddSwaggerGen(c =>
+			{
+				c.SwaggerDoc("v1", new() { Title = "Admin Service API", Version = "v1" });
+				c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+				{
+					Name = "Authorization",
+					Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+					Scheme = "Bearer",
+					BearerFormat = "JWT",
+					In = Microsoft.OpenApi.Models.ParameterLocation.Header
+				});
+				c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+				{
+					{
+						new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+						{
+							Reference = new Microsoft.OpenApi.Models.OpenApiReference
+							{
+								Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+								Id = "Bearer"
+							}
+						},
+						Array.Empty<string>()
+					}
+				});
+			});
+
+			var jwtKey = builder.Configuration["Jwt:Key"]!;
+			builder.Services.AddAuthentication(opt =>
+			{
+				opt.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+				opt.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+			})
+			.AddJwtBearer(opt =>
+			{
+				opt.TokenValidationParameters = new TokenValidationParameters
+				{
+					ValidateIssuerSigningKey = true,
+					IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+					ValidateIssuer = true,
+					ValidIssuer = builder.Configuration["Jwt:Issuer"],
+					ValidateAudience = true,
+					ValidAudience = builder.Configuration["Jwt:Audience"],
+					ValidateLifetime = true
+				};
+			});
+
+			builder.Services.AddAuthorization();
+
+			var app = builder.Build();
+
+			if (app.Environment.IsDevelopment())
+			{
+				app.UseSwagger();
+				app.UseSwaggerUI();
+			}
+
+			app.UseHttpsRedirection();
+			app.UseAuthentication();
+			app.UseAuthorization();
+			app.MapControllers();
+			app.Run();
+		}
+	}
+}
