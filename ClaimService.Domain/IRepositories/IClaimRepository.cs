@@ -19,6 +19,8 @@ namespace ClaimService.Domain.IRepositories
 			string? status, Guid? userId, DateTime? fromDate, DateTime? toDate,
 			int page, int pageSize);
 
+		Task<(int Total, int Draft, int Submitted, int UnderReview, int Approved, int Rejected, int Closed, decimal TotalAmount, decimal ApprovedAmount)> GetClaimStatsAsync();
+
 		Task SaveChangesAsync();
 	}
 }

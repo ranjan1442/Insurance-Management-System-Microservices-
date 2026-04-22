@@ -89,30 +89,26 @@ namespace ClaimService.Application.Services
 		/// <summary>
 		/// Get all claims of a user with pagination
 		/// </summary>
-		public async Task<PagedResultDTO<ClaimListDTO>> GetUserClaimsAsync(Guid userId, int page = 1, int pageSize = 10)
+		/// <summary>
+		/// Get all claims of a user — returns flat list, no pagination wrapper
+		/// </summary>
+		public async Task<List<ClaimListDTO>> GetUserClaimsAsync(Guid userId, int page = 1, int pageSize = 10)
 		{
 			if (page < 1) page = 1;
 			if (pageSize < 1) pageSize = 10;
-			if (pageSize > 100) pageSize = 100; // Max page size
+			if (pageSize > 100) pageSize = 100;
 
 			var claims = await _claimRepository.GetUserClaimsAsync(userId, page, pageSize);
-			var totalCount = await _claimRepository.GetUserClaimsCountAsync(userId);
 
-			return new PagedResultDTO<ClaimListDTO>
+			return claims.Select(c => new ClaimListDTO
 			{
-				Items = claims.Select(c => new ClaimListDTO
-				{
-					ClaimId = c.Id,
-					PolicyId = c.PolicyId,
-					ClaimAmount = c.ClaimAmount,
-					Status = c.Status.ToString(),
-					CreatedAt = c.CreatedAt,
-					SubmittedAt = c.SubmittedAt
-				}).ToList(),
-				TotalCount = totalCount,
-				Page = page,
-				PageSize = pageSize
-			};
+				ClaimId = c.Id,
+				PolicyId = c.PolicyId,
+				ClaimAmount = c.ClaimAmount,
+				Status = c.Status.ToString(),
+				CreatedAt = c.CreatedAt,
+				SubmittedAt = c.SubmittedAt
+			}).ToList();
 		}
 
 		/// <summary>
@@ -382,6 +378,25 @@ namespace ClaimService.Application.Services
 					FileSizeBytes = d.FileSizeBytes,
 					UploadedAt = d.UploadedAt
 				}).ToList()
+			};
+		}
+
+		public async Task<ClaimStatsDTO> GetClaimStatsAsync()
+		{
+			var (total, draft, submitted, underReview, approved, rejected, closed, totalAmount, approvedAmount)
+				= await _claimRepository.GetClaimStatsAsync();
+
+			return new ClaimStatsDTO
+			{
+				TotalClaims = total,
+				DraftClaims = draft,
+				SubmittedClaims = submitted,
+				UnderReviewClaims = underReview,
+				ApprovedClaims = approved,
+				RejectedClaims = rejected,
+				ClosedClaims = closed,
+				TotalClaimAmount = totalAmount,
+				ApprovedClaimAmount = approvedAmount
 			};
 		}
 

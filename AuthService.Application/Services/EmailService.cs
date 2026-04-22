@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 using MimeKit;
 using AuthService.Application.IServices;
 
-namespace AuthService.Infrastructure.Services;
+namespace AuthService.Application.Services;
 
 public class EmailService : IEmailService
 {

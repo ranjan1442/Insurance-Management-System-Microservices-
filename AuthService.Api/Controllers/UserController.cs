@@ -1,6 +1,4 @@
-﻿using System.Net;
-using AuthService.Application.DTOs;
-using Microsoft.AspNetCore.Http;
+﻿using AuthService.Application.DTOs;
 using Microsoft.AspNetCore.Mvc;
 using AuthService.Api.DTOs;
 using Microsoft.AspNetCore.Authorization;
@@ -10,27 +8,23 @@ namespace AuthService.Api.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	//[Authorize]
 	public class UserController : ControllerBase
 	{
 		private readonly IUserService _userService;
+
 		public UserController(IUserService userService)
 		{
 			_userService = userService;
 		}
 
-
-
+		// POST /api/user/register
 		[HttpPost("register")]
-
-		//[ProducesResponseType(typeof(ApiResponse<string>), (int)HttpStatusCode.OK)]
-		//[ProducesResponseType(typeof(ApiResponse<string>), (int)HttpStatusCode.BadRequest)]
 		public async Task<IActionResult> Register([FromBody] RegisterDTO dto)
 		{
 			try
 			{
 				var result = await _userService.RegisterAsync(dto);
-				if (result==null)
+				if (result == null)
 					return BadRequest(ApiResponse<string>.FailResponse("Registration failed. Email or username might already exist."));
 				return Ok(ApiResponse<AuthResponseDTO>.SuccessResponse(result, "User registered successfully."));
 			}
@@ -40,6 +34,26 @@ namespace AuthService.Api.Controllers
 			}
 		}
 
+		// POST /api/user/login
+		[HttpPost("login")]
+		public async Task<IActionResult> Login([FromBody] LoginDTO dto)
+		{
+			var result = await _userService.LoginAsync(dto);
+			return Ok(ApiResponse<AuthResponseDTO>.SuccessResponse(result, "User logged in successfully."));
+		}
+
+		// POST /api/user/logout
+		[HttpPost("logout")]
+		[Authorize]
+		public async Task<IActionResult> Logout([FromQuery] bool confirm, [FromBody] LogOutDTO dto)
+		{
+			if (!confirm)
+				return Ok(ApiResponse<string>.SuccessResponse("Logout cancelled."));
+			await _userService.LogoutAsync(dto);
+			return Ok(ApiResponse<string>.SuccessResponse("Logged out successfully."));
+		}
+
+		// POST /api/user/refresh-token
 		[HttpPost("refresh-token")]
 		public async Task<IActionResult> RefreshToken([FromBody] string refreshToken)
 		{
@@ -47,26 +61,8 @@ namespace AuthService.Api.Controllers
 			return Ok(ApiResponse<AuthResponseDTO>.SuccessResponse(result, "Token refreshed successfully."));
 		}
 
-		[HttpPost("Login")]
-		public async Task<IActionResult> Login([FromBody] LoginDTO dto)
-		{
-			var result = await _userService.LoginAsync(dto);
-			return Ok(ApiResponse<AuthResponseDTO>.SuccessResponse(result, "User Logged in successfully."));
-		}
-
-		[HttpPost("logout")]
-		[Authorize]
-		public async Task<IActionResult> Logout([FromQuery] bool confirm, [FromBody] LogOutDTO dto)
-		{
-			if (!confirm)
-				return Ok(ApiResponse<string>.SuccessResponse("Logout cancelled."));
-
-			await _userService.LogoutAsync(dto);
-			return Ok(ApiResponse<string>.SuccessResponse("Logged out successfully."));
-		}
-
-
-		[HttpGet("ViewProfile")]
+		// GET /api/user/profile
+		[HttpGet("profile")]
 		[Authorize]
 		public async Task<IActionResult> GetMyProfile()
 		{
@@ -76,7 +72,8 @@ namespace AuthService.Api.Controllers
 			return Ok(ApiResponse<ProfileDTO>.SuccessResponse(result, "Profile fetched successfully."));
 		}
 
-		[HttpGet("GetAllUsers")]
+		// GET /api/user/users
+		[HttpGet("users")]
 		[Authorize(Roles = "Admin")]
 		public async Task<IActionResult> GetAllUsers()
 		{
@@ -84,26 +81,28 @@ namespace AuthService.Api.Controllers
 			return Ok(ApiResponse<IList<ProfileDTO>>.SuccessResponse(result, "Users fetched successfully."));
 		}
 
-		[HttpPost("ChangePassword")]
+		// POST /api/user/change-password
+		[HttpPost("change-password")]
 		[Authorize]
-		public async Task<IActionResult> ChangePasswordAsync([FromBody] ChangePasswordDTO dto)		{
+		public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDTO dto)
+		{
 			var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 			if (userId == null) return Unauthorized();
 			await _userService.ChangePasswordAsync(userId, dto.oldpassword, dto.newpassword);
 			return Ok(ApiResponse<string>.SuccessResponse("Password changed successfully."));
 		}
 
-
-
-		[HttpPost("DeleteUser")]
+		// POST /api/user/delete
+		[HttpPost("delete")]
 		[Authorize]
-		public async Task<IActionResult> DeleteUserAsync([FromBody] DeleteDTO dto)
+		public async Task<IActionResult> DeleteUser([FromBody] DeleteDTO dto)
 		{
 			string email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
 			string result = await _userService.DeleteUserAsync(email, dto);
 			return Ok(result);
 		}
 
+		// POST /api/user/send-email-confirmation
 		[HttpPost("send-email-confirmation")]
 		[Authorize]
 		public async Task<IActionResult> SendEmailConfirmation()
@@ -114,6 +113,7 @@ namespace AuthService.Api.Controllers
 			return Ok(ApiResponse<string>.SuccessResponse("OTP sent to your email."));
 		}
 
+		// POST /api/user/verify-email
 		[HttpPost("verify-email")]
 		public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailDTO dto)
 		{
@@ -121,6 +121,7 @@ namespace AuthService.Api.Controllers
 			return Ok(ApiResponse<string>.SuccessResponse("Email confirmed successfully."));
 		}
 
+		// POST /api/user/forgot-password
 		[HttpPost("forgot-password")]
 		public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDTO dto)
 		{
@@ -128,6 +129,7 @@ namespace AuthService.Api.Controllers
 			return Ok(ApiResponse<string>.SuccessResponse("OTP sent to your email."));
 		}
 
+		// POST /api/user/reset-password
 		[HttpPost("reset-password")]
 		public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDTO dto)
 		{

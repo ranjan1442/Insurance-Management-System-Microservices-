@@ -8,6 +8,7 @@ using ClaimService.Domain.IRepositories;
 using ClaimService.Application.IServices;
 using ClaimService.Application.Services;
 using ClaimService.Api.Swagger;
+using ClaimService.Api.Middleware;
 
 namespace ClaimService.Api
 {
@@ -102,6 +103,7 @@ namespace ClaimService.Api
 			}
 
 			app.UseHttpsRedirection();
+			app.UseMiddleware<GlobalExceptionMiddleware>();
 			app.UseAuthentication();
 			app.UseAuthorization();
 			app.MapControllers();

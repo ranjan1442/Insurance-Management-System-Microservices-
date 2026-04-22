@@ -1,7 +1,8 @@
-using Ocelot.DependencyInjection;
-using Ocelot.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using MMLib.SwaggerForOcelot.DependencyInjection;
+using Ocelot.DependencyInjection;
+using Ocelot.Middleware;
 using System.Text;
 
 namespace ApiGateWay
@@ -19,7 +20,7 @@ namespace ApiGateWay
 				.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true)
 				.AddEnvironmentVariables();
 
-			// JWT validation — gateway validates the token before forwarding
+			// JWT validation at gateway level
 			var jwtKey = builder.Configuration["Jwt:Key"]!;
 			builder.Services
 				.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -38,12 +39,23 @@ namespace ApiGateWay
 				});
 
 			builder.Services.AddAuthorization();
+
+			// SwaggerForOcelot — aggregates all downstream Swagger docs
+			builder.Services.AddSwaggerForOcelot(builder.Configuration);
+
 			builder.Services.AddOcelot(builder.Configuration);
 
 			var app = builder.Build();
 
 			app.UseAuthentication();
 			app.UseAuthorization();
+
+			// Serves the aggregated Swagger UI at /swagger
+			app.UseSwaggerForOcelotUI(options =>
+			{
+				options.PathToSwaggerGenerator = "/swagger/docs";
+			});
+
 			app.UseOcelot().Wait();
 			app.Run();
 		}

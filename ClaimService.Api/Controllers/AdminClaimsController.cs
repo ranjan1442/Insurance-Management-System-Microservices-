@@ -22,7 +22,7 @@ namespace ClaimService.Api.Controllers
 			User.FindFirstValue(ClaimTypes.NameIdentifier)
 				?? throw new UnauthorizedAccessException("Invalid admin token");
 
-		// GET /api/admin/claims?status=Submitted&page=1&pageSize=10
+		// GET /api/admin/claims
 		[HttpGet]
 		public async Task<IActionResult> GetAllClaims([FromQuery] AdminClaimFilterDTO filter)
 		{
@@ -46,7 +46,15 @@ namespace ClaimService.Api.Controllers
 			return Ok(new { success = true, data = documents });
 		}
 
-		// POST /api/admin/claims/{id}/review  →  Submitted → UnderReview
+		// GET /api/admin/claims/stats
+		[HttpGet("stats")]
+		public async Task<IActionResult> GetClaimStats()
+		{
+			var result = await _claimService.GetClaimStatsAsync();
+			return Ok(new { success = true, data = result });
+		}
+
+		// POST /api/admin/claims/{id}/review
 		[HttpPost("{id}/review")]
 		public async Task<IActionResult> StartReview(Guid id)
 		{
@@ -54,7 +62,7 @@ namespace ClaimService.Api.Controllers
 			return Ok(new { success = true, data = result, message = result.Message });
 		}
 
-		// POST /api/admin/claims/{id}/approve  →  UnderReview → Approved
+		// POST /api/admin/claims/{id}/approve
 		[HttpPost("{id}/approve")]
 		public async Task<IActionResult> ApproveClaim(Guid id)
 		{
@@ -62,7 +70,7 @@ namespace ClaimService.Api.Controllers
 			return Ok(new { success = true, data = result, message = result.Message });
 		}
 
-		// POST /api/admin/claims/{id}/reject  →  UnderReview → Rejected
+		// POST /api/admin/claims/{id}/reject
 		[HttpPost("{id}/reject")]
 		public async Task<IActionResult> RejectClaim(Guid id, [FromBody] RejectClaimDTO dto)
 		{
@@ -70,7 +78,7 @@ namespace ClaimService.Api.Controllers
 			return Ok(new { success = true, data = result, message = result.Message });
 		}
 
-		// POST /api/admin/claims/{id}/close  →  Approved/Rejected → Closed
+		// POST /api/admin/claims/{id}/close
 		[HttpPost("{id}/close")]
 		public async Task<IActionResult> CloseClaim(Guid id)
 		{
@@ -79,49 +87,21 @@ namespace ClaimService.Api.Controllers
 		}
 
 		// GET /api/admin/claims/{id}/documents/download
-		// Download all documents for a claim — single file or ZIP
 		[HttpGet("{id}/documents/download")]
 		public async Task<IActionResult> DownloadDocuments(Guid id)
 		{
-			try
-			{
-				// isAdmin: true — skip ownership check
-				var (stream, fileName) = await _claimService.DownloadClaimDocumentsAsync(id, Guid.Empty, isAdmin: true);
-
-				var contentType = fileName.EndsWith(".zip")
-					? "application/zip"
-					: GetContentType(fileName);
-
-				return File(stream, contentType, fileName);
-			}
-			catch (KeyNotFoundException ex)
-			{
-				return NotFound(new { success = false, message = ex.Message });
-			}
-			catch (InvalidOperationException ex)
-			{
-				return BadRequest(new { success = false, message = ex.Message });
-			}
-			catch (FileNotFoundException ex)
-			{
-				return NotFound(new { success = false, message = ex.Message });
-			}
-			catch (Exception)
-			{
-				return StatusCode(500, new { success = false, message = "An error occurred while downloading documents" });
-			}
+			var (stream, fileName) = await _claimService.DownloadClaimDocumentsAsync(id, Guid.Empty, isAdmin: true);
+			var contentType = fileName.EndsWith(".zip") ? "application/zip" : GetContentType(fileName);
+			return File(stream, contentType, fileName);
 		}
 
-		private static string GetContentType(string fileName)
-		{
-			var ext = Path.GetExtension(fileName).ToLower();
-			return ext switch
+		private static string GetContentType(string fileName) =>
+			Path.GetExtension(fileName).ToLower() switch
 			{
 				".pdf" => "application/pdf",
 				".jpg" or ".jpeg" => "image/jpeg",
 				".png" => "image/png",
 				_ => "application/octet-stream"
 			};
-		}
 	}
 }

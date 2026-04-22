@@ -62,6 +62,18 @@ namespace AdminService.Infrastructure.Clients
 			return wrapper!.Data!;
 		}
 
+		public async Task<ClaimStatsDTO> GetClaimStatsAsync()
+		{
+			var request = BuildRequest(HttpMethod.Get, "/api/admin/claims/stats");
+			var response = await _httpClient.SendAsync(request);
+			await EnsureSuccessAsync(response);
+
+			var wrapper = await response.Content.ReadFromJsonAsync<ApiResponseWrapper<ClaimStatsDTO>>(JsonOptions);
+			return wrapper!.Data!;
+		}
+
+
+
 		public async Task<(Stream Stream, string FileName, string ContentType)> DownloadDocumentsAsync(Guid claimId)
 		{
 			var request = BuildRequest(HttpMethod.Get, $"/api/admin/claims/{claimId}/documents/download");
@@ -85,6 +97,9 @@ namespace AdminService.Infrastructure.Clients
 			var stream = await response.Content.ReadAsStreamAsync();
 			return (stream, fileName, contentType);
 		}
+
+
+
 
 		public async Task<ClaimActionResponseDTO> StartReviewAsync(Guid claimId, string adminId)
 		{

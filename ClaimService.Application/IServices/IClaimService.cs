@@ -21,12 +21,13 @@ namespace ClaimService.Application.IServices
 		// Get Claim Details
 		Task<ClaimDetailDTO> GetClaimByIdAsync(Guid claimId, Guid userId);
 
-		// Get All Claims of User (with pagination)
-		Task<PagedResultDTO<ClaimListDTO>> GetUserClaimsAsync(Guid userId, int page = 1, int pageSize = 10);
+		// Get All Claims of User — flat list, no pagination wrapper
+		Task<List<ClaimListDTO>> GetUserClaimsAsync(Guid userId, int page = 1, int pageSize = 10);
 
 		// ── Admin operations ──────────────────────────────────────────────────
 		Task<PagedResultDTO<AdminClaimListDTO>> AdminGetAllClaimsAsync(AdminClaimFilterDTO filter);
 		Task<AdminClaimDetailDTO> AdminGetClaimByIdAsync(Guid claimId);
+		Task<ClaimStatsDTO> GetClaimStatsAsync();
 		Task<ClaimActionResponseDTO> StartReviewAsync(Guid claimId, string adminId);
 		Task<ClaimActionResponseDTO> ApproveClaimAsync(Guid claimId, string adminId);
 		Task<ClaimActionResponseDTO> RejectClaimAsync(Guid claimId, string adminId, string rejectionReason);

@@ -9,7 +9,6 @@ using AuthService.Application.DTOs;
 using AuthService.Application.IServices;
 using AuthService.Domain.Entities;
 using AuthService.Domain.IRepositories;
-using AuthService.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
@@ -39,7 +38,8 @@ namespace AuthService.Application.Services
 		public async Task<AuthResponseDTO> RegisterAsync(RegisterDTO dto)
 		{
 			if (await _userRepository.FindByEmailAsync(dto.Email) != null)
-				throw new Exception("Email is already Registered");
+				throw new InvalidOperationException("Email is already registered");
+
 			var user = new User
 			{
 				Id = Guid.NewGuid(),
@@ -51,25 +51,28 @@ namespace AuthService.Application.Services
 				IsActive = true,
 				IsEmailConfirmed = false
 			};
+
 			var created = await _userRepository.CreateUserAsync(user, dto.Password);
 			if (!created)
-				throw new Exception("User is not Registered");
+				throw new InvalidOperationException("User registration failed");
+
 			await _userRepository.AddUserToRoleAsync(user, dto.Role.ToUpperInvariant());
 			await _emailService.SendWelcomeEmailAsync(dto.Email, dto.FullName ?? "");
 			return await GenerateTokenAsync(user);
 		}
-		
+
 
 		// LOGIN
 		public async Task<AuthResponseDTO> LoginAsync(LoginDTO dto)
 		{
 			var user = await _userRepository.FindByEmailAsync(dto.emailId)
-				?? throw new Exception("Invalid EmailId");
+				?? throw new KeyNotFoundException("No account found with this email");
 
 			if (!await _userRepository.CheckPasswordAsync(user, dto.password))
-				throw new Exception("Invalid password");
-			if(!user.IsActive)
-				throw new Exception("User has deactivated his/her account");
+				throw new UnauthorizedAccessException("Invalid password");
+
+			if (!user.IsActive)
+				throw new UnauthorizedAccessException("This account has been deactivated");
 
 			return await GenerateTokenAsync(user);
 		}
@@ -137,17 +140,15 @@ namespace AuthService.Application.Services
 		public async Task<AuthResponseDTO> RefreshTokenAsync(string refreshToken)
 		{
 			var existing = await _userRepository.GetRefreshTokenAsync(refreshToken)
-				?? throw new Exception("Invalid refresh token");
+				?? throw new KeyNotFoundException("Invalid refresh token");
 
 			if (!existing.IsActive)
-				throw new Exception("Refresh token has expired or been revoked");
+				throw new UnauthorizedAccessException("Refresh token has expired or been revoked");
 
 			var user = await _userRepository.FindByIdAsync(existing.UserId.ToString())
-				?? throw new Exception("User not found");
+				?? throw new KeyNotFoundException("User not found");
 
-			// Revoke old, generate new
 			await _userRepository.RevokeRefreshTokenAsync(existing);
-			//await _unitOfWork.SaveChangesAsync();
 			return await GenerateTokenAsync(user);
 		}
 
@@ -157,10 +158,9 @@ namespace AuthService.Application.Services
 		{
 			var refreshToken = await _userRepository.GetRefreshTokenAsync(dto.RefreshToken);
 			if (refreshToken == null || !refreshToken.IsActive)
-				throw new Exception("Invalid or already revoked token");
+				throw new UnauthorizedAccessException("Invalid or already revoked token");
 
 			await _userRepository.RevokeRefreshTokenAsync(refreshToken);
-			//await _unitOfWork.SaveChangesAsync();
 		}
 
 
@@ -193,11 +193,11 @@ namespace AuthService.Application.Services
 
 
 		// CHANGE PASSWORD
-
 		public async Task<bool> ChangePasswordAsync(string userId, string currentPassword, string newPassword)
 		{
 			var user = await _userRepository.FindByIdAsync(userId)
-				?? throw new Exception("User not found");
+				?? throw new KeyNotFoundException("User not found");
+
 			await _userRepository.ChangePasswordAsync(userId, currentPassword, newPassword);
 			var refreshToken = await _userRepository.GetRefreshTokenByUserIdAsync(userId);
 			if (refreshToken != null)
@@ -221,10 +221,10 @@ namespace AuthService.Application.Services
 		public async Task SendEmailConfirmationAsync(string email)
 		{
 			var user = await _userRepository.FindByEmailAsync(email)
-				?? throw new Exception("User not found");
+				?? throw new KeyNotFoundException("User not found");
 
 			if (user.IsEmailConfirmed)
-				throw new Exception("Email is already confirmed");
+				throw new InvalidOperationException("Email is already confirmed");
 
 			var otp = new Random().Next(100000, 999999).ToString();
 			await _userRepository.SaveEmailOtpAsync(new Domain.Entities.EmailConfirmationOtp
@@ -243,27 +243,27 @@ namespace AuthService.Application.Services
 		public async Task<bool> VerifyEmailAsync(VerifyEmailDTO dto)
 		{
 			var user = await _userRepository.FindByEmailAsync(dto.Email)
-				?? throw new Exception("User not found");
+				?? throw new KeyNotFoundException("User not found");
 
 			var otpRecord = await _userRepository.GetLatestEmailOtpAsync(user.Id)
-				?? throw new Exception("No OTP found. Please request a new one");
+				?? throw new KeyNotFoundException("No OTP found. Please request a new one");
 
 			if (!otpRecord.IsValid)
-				throw new Exception("OTP has expired or already been used");
+				throw new InvalidOperationException("OTP has expired or already been used");
 
 			if (otpRecord.Otp != dto.Otp)
-				throw new Exception("Invalid OTP");
+				throw new ArgumentException("Invalid OTP");
 
 			otpRecord.IsUsed = true;
 			await _userRepository.MarkEmailConfirmedAsync(user.Id);
 			return true;
 		}
 
-		// FORGOT PASSWORD — send OTP to email
+		// FORGOT PASSWORD
 		public async Task ForgotPasswordAsync(ForgotPasswordDTO dto)
 		{
 			var user = await _userRepository.FindByEmailAsync(dto.Email)
-				?? throw new Exception("No account found with this email");
+				?? throw new KeyNotFoundException("No account found with this email");
 
 			var otp = new Random().Next(100000, 999999).ToString();
 			await _userRepository.SavePasswordResetOtpAsync(new Domain.Entities.PasswordResetOtp
@@ -278,20 +278,20 @@ namespace AuthService.Application.Services
 			await _emailService.SendOtpEmailAsync(dto.Email, otp);
 		}
 
-		// RESET PASSWORD — verify OTP and set new password
+		// RESET PASSWORD
 		public async Task<bool> ResetPasswordAsync(ResetPasswordDTO dto)
 		{
 			var user = await _userRepository.FindByEmailAsync(dto.Email)
-				?? throw new Exception("User not found");
+				?? throw new KeyNotFoundException("User not found");
 
 			var otpRecord = await _userRepository.GetLatestPasswordResetOtpAsync(user.Id)
-				?? throw new Exception("No OTP found. Please request a new one");
+				?? throw new KeyNotFoundException("No OTP found. Please request a new one");
 
 			if (!otpRecord.IsValid)
-				throw new Exception("OTP has expired or already been used");
+				throw new InvalidOperationException("OTP has expired or already been used");
 
 			if (otpRecord.Otp != dto.Otp)
-				throw new Exception("Invalid OTP");
+				throw new ArgumentException("Invalid OTP");
 
 			otpRecord.IsUsed = true;
 			return await _userRepository.ResetPasswordAsync(user, dto.NewPassword);

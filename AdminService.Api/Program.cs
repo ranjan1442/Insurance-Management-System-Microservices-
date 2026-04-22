@@ -2,6 +2,7 @@ using AdminService.Application.IClients;
 using AdminService.Application.IServices;
 using AdminService.Application.Services;
 using AdminService.Infrastructure.Clients;
+using AdminService.Api.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -14,17 +15,32 @@ namespace AdminService.Api
 		{
 			var builder = WebApplication.CreateBuilder(args);
 
-			// HttpClient for ClaimService — AdminService communicates via HTTP, not DB
+			// HttpClient for ClaimService
 			builder.Services.AddHttpClient<IClaimServiceClient, ClaimServiceClient>(client =>
 			{
 				client.BaseAddress = new Uri(builder.Configuration["Services:ClaimService"]!);
 			});
 
-			// Required to access the incoming HTTP request inside ClaimServiceClient
+			// HttpClient for PolicyService
+			builder.Services.AddHttpClient<IPolicyServiceClient, PolicyServiceClient>(client =>
+			{
+				client.BaseAddress = new Uri(builder.Configuration["Services:PolicyService"]!);
+			});
+
+			// HttpClient for AuthService
+			builder.Services.AddHttpClient<IAuthServiceClient, AuthServiceClient>(client =>
+			{
+				client.BaseAddress = new Uri(builder.Configuration["Services:AuthService"]!);
+			});
+
+			// Required to access the incoming HTTP request inside clients
 			builder.Services.AddHttpContextAccessor();
 
-			// Application service
+			// Application services
 			builder.Services.AddScoped<IAdminClaimService, AdminClaimService>();
+			builder.Services.AddScoped<IAdminPolicyService, AdminPolicyService>();
+			builder.Services.AddScoped<IAdminUserService, AdminUserService>();
+			builder.Services.AddScoped<IAdminReportService, AdminReportService>();
 
 			builder.Services.AddControllers()
 				.AddJsonOptions(options =>
@@ -94,6 +110,7 @@ namespace AdminService.Api
 			}
 
 			app.UseHttpsRedirection();
+			app.UseMiddleware<GlobalExceptionMiddleware>();
 			app.UseAuthentication();
 			app.UseAuthorization();
 			app.MapControllers();

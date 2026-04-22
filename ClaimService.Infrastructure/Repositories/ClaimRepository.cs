@@ -107,5 +107,21 @@ namespace ClaimService.Infrastructure.Repositories
 		{
 			await _context.SaveChangesAsync();
 		}
+
+		public async Task<(int Total, int Draft, int Submitted, int UnderReview, int Approved, int Rejected, int Closed, decimal TotalAmount, decimal ApprovedAmount)> GetClaimStatsAsync()
+		{
+			var claims = await _context.Claims.ToListAsync();
+			return (
+				Total: claims.Count,
+				Draft: claims.Count(c => c.Status == ClaimStatus.Draft),
+				Submitted: claims.Count(c => c.Status == ClaimStatus.Submitted),
+				UnderReview: claims.Count(c => c.Status == ClaimStatus.UnderReview),
+				Approved: claims.Count(c => c.Status == ClaimStatus.Approved),
+				Rejected: claims.Count(c => c.Status == ClaimStatus.Rejected),
+				Closed: claims.Count(c => c.Status == ClaimStatus.Closed),
+				TotalAmount: claims.Sum(c => c.ClaimAmount),
+				ApprovedAmount: claims.Where(c => c.Status == ClaimStatus.Approved).Sum(c => c.ClaimAmount)
+			);
+		}
 	}
 }
