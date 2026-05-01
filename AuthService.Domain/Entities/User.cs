@@ -17,8 +17,6 @@ namespace AuthService.Domain.Entities
 		public string? ProfilePhotoUrl { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public DateTime? LastLoginAt { get; set; }
-		public string? RefreshToken { get; set; }
-		public DateTime? RefreshTokenExpiry { get; set; }
 		public string? MfaOtp { get; set; }
 		public DateTime? MfaOtpExpiry { get; set; }
 	}

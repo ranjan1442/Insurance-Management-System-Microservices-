@@ -1,0 +1,335 @@
+$bg:           #111319;
+$surface:      #1e1f26;
+$surface-high: #282a30;
+$border:       #2a2d36;
+$primary:      #5b4ef8;
+$primary-dim:  #c4c0ff;
+$text:         #e2e2eb;
+$text-muted:   #64748b;
+$radius:       12px;
+
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  font-family: 'Inter', sans-serif;
+  color: $text;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  color: $text-muted;
+  text-decoration: none;
+  transition: color 0.15s;
+  &:hover { color: $text; }
+  .material-symbols-outlined { font-size: 1.1rem; }
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+.pay-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pay-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  .material-symbols-outlined { font-size: 1.6rem; font-variation-settings: 'FILL' 1; }
+
+  &.icon-health { background: rgba(74,222,128,0.12); color: #4ade80; }
+  &.icon-car    { background: rgba(96,165,250,0.12); color: #60a5fa; }
+  &.icon-home   { background: rgba(251,191,36,0.12); color: #fbbf24; }
+}
+
+.pay-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: $text;
+  margin: 0 0 0.2rem;
+}
+
+.pay-sub {
+  font-size: 0.875rem;
+  color: $text-muted;
+  margin: 0;
+}
+
+// ── Layout ────────────────────────────────────────────────────────────────────
+.pay-layout {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 1.5rem;
+  align-items: start;
+
+  @media (max-width: 800px) { grid-template-columns: 1fr; }
+}
+
+// ── Cards ─────────────────────────────────────────────────────────────────────
+.summary-card, .pay-action-card {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.pay-action-card {
+  position: sticky;
+  top: 1.5rem;
+}
+
+.card-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: $text;
+  margin: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid $border;
+}
+
+// ── Summary rows ──────────────────────────────────────────────────────────────
+.summary-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.85rem;
+  background: $bg;
+  border: 1px solid $border;
+  border-radius: 8px;
+
+  &.highlight-row {
+    border-color: rgba(91,78,248,0.3);
+    background: rgba(91,78,248,0.06);
+  }
+
+  .sl { font-size: 0.78rem; color: $text-muted; }
+  .sv { font-size: 0.875rem; font-weight: 500; color: $text; }
+  .font-bold { font-weight: 700; }
+  .amount-due { font-size: 1.1rem; font-weight: 800; color: $primary-dim; }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+
+  &.badge-blue { background: rgba(96,165,250,0.12); color: #60a5fa; }
+}
+
+.info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  background: rgba(251,191,36,0.06);
+  border: 1px solid rgba(251,191,36,0.15);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: $text-muted;
+  line-height: 1.5;
+
+  .material-symbols-outlined { font-size: 1rem; color: #fbbf24; flex-shrink: 0; margin-top: 1px; }
+  strong { color: $text; }
+  p { margin: 0; }
+}
+
+// ── Pay amount display ────────────────────────────────────────────────────────
+.pay-amount-display {
+  text-align: center;
+  padding: 1.25rem;
+  background: rgba(91,78,248,0.06);
+  border: 1px solid rgba(91,78,248,0.2);
+  border-radius: 10px;
+
+  .pad-label { font-size: 0.75rem; color: $text-muted; margin: 0 0 0.3rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .pad-value { font-size: 2.2rem; font-weight: 800; color: $primary-dim; margin: 0 0 0.2rem; letter-spacing: -0.02em; }
+  .pad-freq  { font-size: 0.78rem; color: $text-muted; margin: 0; }
+}
+
+// ── Payment method ────────────────────────────────────────────────────────────
+.pay-method {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  background: $bg;
+  border: 1px solid $border;
+  border-radius: 10px;
+
+  .method-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(91,78,248,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    .material-symbols-outlined { font-size: 1.3rem; color: $primary-dim; }
+  }
+
+  .method-name { font-size: 0.875rem; font-weight: 600; color: $text; margin: 0 0 0.15rem; }
+  .method-sub  { font-size: 0.75rem; color: $text-muted; margin: 0; }
+
+  .check-icon { font-size: 1.2rem; color: #4ade80; margin-left: auto; }
+}
+
+// ── Pay button ────────────────────────────────────────────────────────────────
+.btn-pay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 1rem;
+  background: $primary;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+  font-family: 'Inter', sans-serif;
+
+  &:hover:not(:disabled) { filter: brightness(1.1); }
+  &:active:not(:disabled) { transform: scale(0.98); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  .material-symbols-outlined { font-size: 1.2rem; }
+}
+
+.pay-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: $text-muted;
+  margin: 0;
+
+  .material-symbols-outlined { font-size: 0.9rem; }
+}
+
+// ── Success state ─────────────────────────────────────────────────────────────
+.success-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 1rem;
+  gap: 1rem;
+  text-align: center;
+  animation: fadeIn 0.4s ease;
+
+  .success-icon .material-symbols-outlined {
+    font-size: 5rem;
+    color: #4ade80;
+    font-variation-settings: 'FILL' 1;
+  }
+
+  h2 { font-size: 1.5rem; font-weight: 700; color: $text; margin: 0; }
+  p  { font-size: 0.9rem; color: $text-muted; margin: 0; strong { color: #4ade80; } }
+}
+
+.success-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(74,222,128,0.2);
+  border-top-color: #4ade80;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+// ── Loading / Error ───────────────────────────────────────────────────────────
+.loading-state {
+  .skeleton-card {
+    height: 400px;
+    background: linear-gradient(90deg, $surface 25%, $surface-high 50%, $surface 75%);
+    background-size: 200% 100%;
+    border: 1px solid $border;
+    border-radius: $radius;
+    animation: shimmer 1.4s infinite;
+  }
+}
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 4rem 1rem;
+  text-align: center;
+
+  .material-symbols-outlined { font-size: 3rem; color: $border; }
+  p { font-size: 0.875rem; color: $text-muted; margin: 0; }
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  background: $primary;
+  color: white;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: filter 0.15s;
+  &:hover { filter: brightness(1.1); }
+}
+
+// ── Spinner ───────────────────────────────────────────────────────────────────
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin    { to { transform: rotate(360deg); } }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes fadeIn  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 1.25rem;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+}

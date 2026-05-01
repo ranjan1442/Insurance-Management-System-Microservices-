@@ -24,36 +24,57 @@ namespace AdminService.Infrastructure.Clients
 			_httpContextAccessor = httpContextAccessor;
 		}
 
+		// GET all customers
 		public async Task<List<AdminUserDTO>> GetAllUsersAsync()
 		{
 			var request = BuildRequest(HttpMethod.Get, "/api/user/users");
 			var response = await _httpClient.SendAsync(request);
 			await EnsureSuccessAsync(response);
 
-			// AuthService wraps response in ApiResponse<T> { Success, Data, Message }
 			var wrapper = await response.Content.ReadFromJsonAsync<ApiResponseWrapper<List<AdminUserDTO>>>(JsonOptions);
 			return wrapper!.Data!;
+		}
+		// GET single user by ID
+		public async Task<AdminUserDetailDTO> GetUserByIdAsync(Guid userId)
+		{
+			var request = BuildRequest(HttpMethod.Get, $"/api/user/users/{userId}");
+			var response = await _httpClient.SendAsync(request);
+			await EnsureSuccessAsync(response);
+
+			var wrapper = await response.Content.ReadFromJsonAsync<ApiResponseWrapper<AdminUserDetailDTO>>(JsonOptions);
+			return wrapper!.Data!;
+		}
+
+		// PATCH deactivate user
+		public async Task DeactivateUserAsync(Guid userId)
+		{
+			var request = BuildRequest(HttpMethod.Patch, $"/api/user/users/{userId}/deactivate");
+			var response = await _httpClient.SendAsync(request);
+			await EnsureSuccessAsync(response);
+		}
+
+		// PATCH activate user
+		public async Task ActivateUserAsync(Guid userId)
+		{
+			var request = BuildRequest(HttpMethod.Patch, $"/api/user/users/{userId}/activate");
+			var response = await _httpClient.SendAsync(request);
+			await EnsureSuccessAsync(response);
 		}
 
 		private HttpRequestMessage BuildRequest(HttpMethod method, string url)
 		{
 			var request = new HttpRequestMessage(method, url);
-
 			var token = _httpContextAccessor.HttpContext?.Request.Headers["Authorization"]
 				.ToString().Replace("Bearer ", "");
-
 			if (!string.IsNullOrWhiteSpace(token))
 				request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
 			return request;
 		}
 
 		private static async Task EnsureSuccessAsync(HttpResponseMessage response)
 		{
 			if (response.IsSuccessStatusCode) return;
-
 			var body = await response.Content.ReadAsStringAsync();
-
 			throw response.StatusCode switch
 			{
 				HttpStatusCode.NotFound => new KeyNotFoundException(ExtractMessage(body, "User not found")),

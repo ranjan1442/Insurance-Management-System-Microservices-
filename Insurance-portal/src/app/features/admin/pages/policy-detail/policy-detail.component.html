@@ -1,0 +1,219 @@
+<div class="page">
+
+  <div class="back-link">
+    <a routerLink="/admin/policies">
+      <span class="material-symbols-outlined">arrow_back</span>
+      Back to Policies
+    </a>
+  </div>
+
+  <div *ngIf="isLoading" class="skeleton-wrap">
+    <div class="skeleton-header"></div>
+    <div class="skeleton-grid">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  </div>
+  <div *ngIf="errorMessage" class="error-msg">{{ errorMessage }}</div>
+
+  <ng-container *ngIf="policy && !isLoading">
+
+    <!-- Header -->
+    <div class="policy-header">
+      <div>
+        <p class="policy-id">{{ policy.policyId }}</p>
+        <div class="header-row">
+          <h2 class="policy-type">{{ policy.policyType }} Insurance</h2>
+          <span class="badge" [class]="getStatusClass(policy.status)">{{ policy.status }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-grid">
+
+      <!-- Policy info -->
+      <div class="card">
+        <div class="card-header">
+          <span class="material-symbols-outlined">description</span>
+          Policy Information
+        </div>
+        <div class="card-body">
+          <div class="detail-row">
+            <span class="detail-label">Policy ID</span>
+            <span class="detail-value mono">{{ policy.policyId }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">User ID</span>
+            <span class="detail-value mono">{{ policy.userId }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Policy Type</span>
+            <span class="detail-value">{{ policy.policyType }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Status</span>
+            <span class="badge" [class]="getStatusClass(policy.status)">{{ policy.status }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Premium Frequency</span>
+            <span class="detail-value">{{ policy.premiumFrequency }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Created At</span>
+            <span class="detail-value">{{ policy.createdAt | date:'dd MMM yyyy' }}</span>
+          </div>
+          <div class="detail-row" *ngIf="policy.startDate">
+            <span class="detail-label">Start Date</span>
+            <span class="detail-value">{{ policy.startDate | date:'dd MMM yyyy' }}</span>
+          </div>
+          <div class="detail-row" *ngIf="policy.endDate">
+            <span class="detail-label">End Date</span>
+            <span class="detail-value">{{ policy.endDate | date:'dd MMM yyyy' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial info -->
+      <div class="card">
+        <div class="card-header">
+          <span class="material-symbols-outlined">payments</span>
+          Financial Details
+        </div>
+        <div class="card-body">
+          <div class="detail-row">
+            <span class="detail-label">Total Premium</span>
+            <span class="detail-value">{{ policy.totalPremium | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Paid Amount</span>
+            <span class="detail-value green">{{ policy.paidAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Remaining Amount</span>
+            <span class="detail-value red">{{ policy.remainingAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="progress-section">
+            <div class="progress-label">
+              <span>Payment Progress</span>
+              <span>{{ policy.totalPremium > 0 ? ((policy.paidAmount / policy.totalPremium) * 100 | number:'1.0-0') : 0 }}%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="policy.totalPremium > 0 ? (policy.paidAmount / policy.totalPremium) * 100 : 0"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status management -->
+      <div class="card full-width">
+        <div class="card-header">
+          <span class="material-symbols-outlined">manage_accounts</span>
+          Status Management
+        </div>
+        <div class="card-body status-body">
+          <div class="status-control">
+            <div class="status-group">
+              <label>Change Policy Status</label>
+              <select [(ngModel)]="selectedStatus">
+                <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+              </select>
+            </div>
+            <button class="update-btn"
+              [disabled]="actionLoading || selectedStatus === policy.status"
+              (click)="updateStatus()">
+              <span class="material-symbols-outlined">sync</span>
+              {{ actionLoading ? 'Updating...' : 'Update Status' }}
+            </button>
+          </div>
+          <p class="action-msg success" *ngIf="actionMessage && !actionError">{{ actionMessage }}</p>
+          <p class="action-msg error" *ngIf="actionMessage && actionError">{{ actionMessage }}</p>
+          <p class="status-hint">Current status: <strong>{{ policy.status }}</strong></p>
+        </div>
+      </div>
+
+      <!-- Car details -->
+      <div class="card full-width" *ngIf="policy.carDetails">
+        <div class="card-header">
+          <span class="material-symbols-outlined">directions_car</span>
+          Car Details
+        </div>
+        <div class="card-body detail-grid-inner">
+          <div class="detail-row">
+            <span class="detail-label">Car Model</span>
+            <span class="detail-value">{{ policy.carDetails.carModel }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Color</span>
+            <span class="detail-value">{{ policy.carDetails.color }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">VIN</span>
+            <span class="detail-value mono">{{ policy.carDetails.vin }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Year</span>
+            <span class="detail-value">{{ policy.carDetails.year }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Home details -->
+      <div class="card full-width" *ngIf="policy.homeDetails">
+        <div class="card-header">
+          <span class="material-symbols-outlined">home</span>
+          Home Details
+        </div>
+        <div class="card-body detail-grid-inner">
+          <div class="detail-row">
+            <span class="detail-label">House Cost</span>
+            <span class="detail-value">{{ policy.homeDetails.houseCost | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Floors</span>
+            <span class="detail-value">{{ policy.homeDetails.floors }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Address</span>
+            <span class="detail-value">{{ policy.homeDetails.address }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Health details -->
+      <div class="card full-width" *ngIf="policy.healthDetails">
+        <div class="card-header">
+          <span class="material-symbols-outlined">health_and_safety</span>
+          Health Details
+        </div>
+        <div class="card-body detail-grid-inner">
+          <div class="detail-row">
+            <span class="detail-label">Age</span>
+            <span class="detail-value">{{ policy.healthDetails.age }} years</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Height</span>
+            <span class="detail-value">{{ policy.healthDetails.heightCm }} cm</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Weight</span>
+            <span class="detail-value">{{ policy.healthDetails.weightKg }} kg</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Smoker</span>
+            <span class="detail-value">{{ policy.healthDetails.isSmoker ? 'Yes' : 'No' }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Chronic Disease</span>
+            <span class="detail-value">{{ policy.healthDetails.hasChronicDisease ? 'Yes' : 'No' }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Coverage Amount</span>
+            <span class="detail-value">{{ policy.healthDetails.coverageAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </ng-container>
+</div>
+

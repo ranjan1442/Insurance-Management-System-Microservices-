@@ -9,12 +9,22 @@ namespace PolicyService.Application.Services
         // CALCULATES HEALTH PREMIUM
         public PremiumResponseDTO CalculateHealthPremium(HealthPremiumDTO dto)
         {
-            if (dto.Age <= 0) throw new ArgumentException("Invalid age");
-            if (dto.HeightCm <= 0 || dto.WeightKg <= 0) throw new ArgumentException("Invalid height/weight");
-            if (dto.CoverageAmount <= 0) throw new ArgumentException("Coverage must be greater than 0");
+            // Business rule guards — these run even if [ApiController] model validation is bypassed
+            if (dto.Age < 18 || dto.Age > 80)
+                throw new ArgumentException("Age must be between 18 and 80 to be eligible for health insurance.");
+            if (dto.HeightCm < 50 || dto.HeightCm > 250)
+                throw new ArgumentException("Height must be between 50 and 250 cm.");
+            if (dto.WeightKg < 20 || dto.WeightKg > 300)
+                throw new ArgumentException("Weight must be between 20 and 300 kg.");
+            if (dto.CoverageAmount < 100000 || dto.CoverageAmount > 50000000)
+                throw new ArgumentException("Coverage amount must be between ₹1,00,000 and ₹5,00,00,000.");
+
+            // BMI sanity check — catches contradictory height/weight combos
+            decimal bmi = CalculateBMI(dto.HeightCm, dto.WeightKg);
+            if (bmi < 10 || bmi > 60)
+                throw new ArgumentException("The provided height and weight combination results in an invalid BMI. Please check your values.");
 
             decimal basePremium = GetBasePremium(dto.Age);
-            decimal bmi = CalculateBMI(dto.HeightCm, dto.WeightKg);
             decimal riskFactor = 0;
 
             if (bmi < 18.5m || bmi > 30m) riskFactor += 0.10m;
@@ -39,10 +49,12 @@ namespace PolicyService.Application.Services
         // CALCULATES CAR PREMIUM
         public PremiumResponseDTO CalculateCarPremium(CarPremiumDTO dto)
         {
-            if (dto.CarValue <= 0) throw new ArgumentException("CarValue must be greater than 0");
-            if (dto.CarAge < 0) throw new ArgumentException("CarAge must be 0 or more");
+            if (dto.CarValue < 50000 || dto.CarValue > 50000000)
+                throw new ArgumentException("Car value must be between ₹50,000 and ₹5,00,00,000.");
+            if (dto.CarAge < 0 || dto.CarAge > 30)
+                throw new ArgumentException("Car age must be between 0 and 30 years.");
             if (dto.NoClaimBonusPercentage < 0 || dto.NoClaimBonusPercentage > 50)
-                throw new ArgumentException("NoClaimBonusPercentage must be between 0 and 50");
+                throw new ArgumentException("No-claim bonus must be between 0 and 50.");
 
             decimal premium = dto.CarValue * 0.02m;
 
@@ -86,7 +98,10 @@ namespace PolicyService.Application.Services
         // CALCULATES HOME PREMIUM
         public PremiumResponseDTO CalculateHomePremium(HomePremiumDTO dto)
         {
-            if (dto.HouseCost <= 0) throw new ArgumentException("HouseCost must be greater than 0");
+            if (dto.HouseCost < 100000 || dto.HouseCost > 500000000)
+                throw new ArgumentException("House cost must be between ₹1,00,000 and ₹50,00,00,000.");
+            if (dto.Floors < 1 || dto.Floors > 50)
+                throw new ArgumentException("Floors must be between 1 and 50.");
 
             decimal premium = dto.HouseCost * 0.01m;
 

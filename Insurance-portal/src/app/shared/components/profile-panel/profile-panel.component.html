@@ -1,0 +1,101 @@
+<!-- Overlay -->
+<div class="profile-overlay" [class.visible]="open" (click)="onOverlayClick()"></div>
+
+<!-- Drawer -->
+<aside class="panel" [class.open]="open" role="dialog" aria-label="Profile panel">
+
+  <!-- Header -->
+  <div class="panel-header">
+    <h2 class="panel-title">My Profile</h2>
+    <button class="close-btn" (click)="close.emit()" aria-label="Close">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </div>
+
+  <!-- Loading skeleton -->
+  <div class="loading-state" *ngIf="loadingProfile">
+    <div class="skeleton-avatar"></div>
+    <div class="skeleton-line w-32"></div>
+    <div class="skeleton-line w-48"></div>
+  </div>
+
+  <!-- Panel body -->
+  <div class="panel-body" *ngIf="!loadingProfile">
+
+    <!-- Soft error banner (still shows profile below if session fallback worked) -->
+    <div class="error-banner" *ngIf="profileError">
+      <span class="material-symbols-outlined">info</span>
+      {{ profileError }}
+    </div>
+
+    <ng-container *ngIf="profile">
+
+      <!-- Avatar + identity -->
+      <div class="identity">
+        <div class="avatar-lg">{{ initials }}</div>
+        <div class="identity-text">
+          <h3 class="identity-name">{{ profile.Name || '—' }}</h3>
+          <p class="identity-email">{{ profile.Email }}</p>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Account details -->
+      <div class="info-section">
+        <p class="section-label">Account Details</p>
+
+        <div class="info-row">
+          <span class="info-key">
+            <span class="material-symbols-outlined">person</span>
+            Full Name
+          </span>
+          <span class="info-val">{{ profile.Name || '—' }}</span>
+        </div>
+
+        <div class="info-row">
+          <span class="info-key">
+            <span class="material-symbols-outlined">mail</span>
+            Email
+          </span>
+          <span class="info-val">{{ profile.Email }}</span>
+        </div>
+
+        <div class="info-row">
+          <span class="info-key">
+            <span class="material-symbols-outlined">phone</span>
+            Phone
+          </span>
+          <span class="info-val">{{ profile.PhoneNo || '—' }}</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Actions -->
+      <div class="actions-section">
+        <p class="section-label">Account Actions</p>
+
+        <!-- Change password — navigates to dedicated page -->
+        <button class="action-btn" (click)="goToChangePassword()">
+          <span class="material-symbols-outlined">lock_reset</span>
+          <div class="action-text">
+            <span class="action-title">Change Password</span>
+            <span class="action-sub">Update your account password</span>
+          </div>
+          <span class="material-symbols-outlined action-arrow">chevron_right</span>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Sign out -->
+      <button class="btn-logout" (click)="logout()">
+        <span class="material-symbols-outlined">logout</span>
+        Sign Out
+      </button>
+
+    </ng-container>
+  </div>
+
+</aside>

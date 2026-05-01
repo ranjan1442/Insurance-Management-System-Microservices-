@@ -134,64 +134,7 @@ namespace PolicyService.Application.Services
 
 
 
-        // ----------------------------PAY POLICY--------------------
-		public async Task<PaymentResponseDTO> PayPolicyAsync(Guid policyId, Guid userId)
-        {
-            var policy = await _policyRepository.GetByIdAsync(policyId)
-                ?? throw new KeyNotFoundException("Policy not found");
-
-            if (policy.UserId != userId)
-                throw new UnauthorizedAccessException("You are not authorized to pay for this policy");
-
-            if (policy.Status == PolicyStatus.Cancelled)
-                throw new InvalidOperationException("Cannot pay for a cancelled policy");
-
-            // Check if fully paid
-            var remainingAmount = policy.PremiumAmount - policy.PaidAmount;
-            if (remainingAmount <= 0)
-                throw new InvalidOperationException("Policy is already fully paid");
-
-            // Calculate installment amount
-            var installment = GetInstallmentAmount(policy.PremiumAmount, policy.PremiumFrequency);
-
-            // Don't overpay
-            var amountToPay = Math.Min(installment, remainingAmount);
-
-            // Create payment record
-            var payment = new Payment
-            {
-                PaymentId = Guid.NewGuid(),
-                PolicyId = policyId,
-                Amount = amountToPay,
-                PaymentDate = DateTime.UtcNow,
-                Status = "Success",
-                TransactionId = Guid.NewGuid().ToString("N").ToUpper()
-            };
-
-            // Update policy
-            policy.PaidAmount += amountToPay;
-
-            if (policy.Status == PolicyStatus.Draft)
-            {
-                policy.Status = PolicyStatus.Active;
-                policy.StartDate = DateTime.UtcNow;
-                policy.EndDate = DateTime.UtcNow.AddYears(1);
-            }
-
-            await _policyRepository.AddPaymentAsync(payment);
-            await _policyRepository.UpdateAsync(policy);
-            await _policyRepository.SaveChangesAsync();
-
-            return new PaymentResponseDTO
-            {
-                PolicyId = policyId,
-                PaidThisTime = amountToPay,
-                TotalPaid = policy.PaidAmount,
-                RemainingAmount = policy.PremiumAmount - policy.PaidAmount,
-                PolicyStatus = policy.Status.ToString(),
-                Message = "Payment successful"
-            };
-        }
+        // ----------------------------PAY POLICY removed — all payments go through Razorpay--------------------
 
 
         //-----------COMPLETED PAY POLICY----------------
@@ -206,6 +149,27 @@ namespace PolicyService.Application.Services
                 PremiumFrequency.Yearly => totalPremium,
                 _ => throw new ArgumentException("Invalid frequency")
             };
+
+        /// <summary>
+        /// Calculates the date on which the next installment becomes due.
+        /// installmentsPaid = floor(paidAmount / installmentAmount)
+        /// nextDue = startDate + (installmentsPaid * period)
+        /// </summary>
+        private DateTime CalculateNextDueDate(DateTime startDate, decimal paidAmount, decimal totalPremium, PremiumFrequency frequency)
+        {
+            var installment = GetInstallmentAmount(totalPremium, frequency);
+            if (installment <= 0) return DateTime.MaxValue;
+
+            var installmentsPaid = (int)Math.Floor(paidAmount / installment);
+
+            return frequency switch
+            {
+                PremiumFrequency.Monthly   => startDate.AddMonths(installmentsPaid),
+                PremiumFrequency.Quarterly => startDate.AddMonths(installmentsPaid * 3),
+                PremiumFrequency.Yearly    => startDate.AddYears(installmentsPaid),
+                _ => DateTime.MaxValue
+            };
+        }
 
 
 
@@ -305,7 +269,7 @@ namespace PolicyService.Application.Services
                 Amount = p.Amount,
                 PaymentDate = p.PaymentDate,
                 Status = p.Status,
-                TransactionId = p.TransactionId
+                RazorpayPaymentId = p.RazorpayPaymentId
             }).ToList();
         }
 
@@ -315,9 +279,166 @@ namespace PolicyService.Application.Services
 
 
 
-        // CANCEL POLICY
-        public async Task<string> CancelPolicyAsync(Guid policyId, Guid userId)
+        // RENEW POLICY — creates a new Draft policy of the same type with the same parameters
+        public async Task<CreatePolicyResponseDTO> RenewPolicyAsync(Guid policyId, Guid userId)
         {
+            var original = await _policyRepository.GetByIdWithDetailsAsync(policyId)
+                ?? throw new KeyNotFoundException("Policy not found");
+
+            if (original.UserId != userId)
+                throw new UnauthorizedAccessException("You are not authorized to renew this policy");
+
+            if (original.Status != PolicyStatus.Expired && original.Status != PolicyStatus.Cancelled)
+                throw new InvalidOperationException("Only Expired or Cancelled policies can be renewed");
+
+            // Snapshot the values we need before detaching
+            var policyType       = original.PolicyType;
+            var premiumAmount    = original.PremiumAmount;
+            var premiumFrequency = original.PremiumFrequency;
+
+            // Snapshot type-specific details as plain value objects (not EF-tracked entities)
+            var healthSnap = original.HealthPolicy == null ? null : new
+            {
+                original.HealthPolicy.Age,
+                original.HealthPolicy.HeightCm,
+                original.HealthPolicy.WeightKg,
+                original.HealthPolicy.IsSmoker,
+                original.HealthPolicy.HasChronicDisease,
+                original.HealthPolicy.CoverageAmount
+            };
+            var carSnap = original.CarPolicy == null ? null : new
+            {
+                original.CarPolicy.CarModel,
+                original.CarPolicy.Color,
+                original.CarPolicy.VIN,
+                original.CarPolicy.Year
+            };
+            var homeSnap = original.HomePolicy == null ? null : new
+            {
+                original.HomePolicy.HouseCost,
+                original.HomePolicy.Floors,
+                original.HomePolicy.Address
+            };
+
+            // Detach the original from EF's change tracker so it doesn't
+            // interfere when we AddAsync the new policy with its own navigations
+            _policyRepository.Detach(original);
+
+            // Recalculate premium at current rates — not the old price.
+            // Health: smoker status / chronic disease may have changed.
+            // Car: vehicle is now older (year difference increases carAge).
+            // Home: rates may have shifted.
+            decimal newPremiumAmount;
+            if (healthSnap != null)
+            {
+                var result = _premiumService.CalculateHealthPremium(new HealthPremiumDTO
+                {
+                    Age               = healthSnap.Age,
+                    HeightCm          = healthSnap.HeightCm,
+                    WeightKg          = healthSnap.WeightKg,
+                    IsSmoker          = healthSnap.IsSmoker,
+                    HasChronicDisease = healthSnap.HasChronicDisease,
+                    CoverageAmount    = healthSnap.CoverageAmount
+                });
+                newPremiumAmount = result.AnnualPremium;
+            }
+            else if (carSnap != null)
+            {
+                var carAgeAtRenewal = Math.Max(0, DateTime.UtcNow.Year - carSnap.Year);
+                var result = _premiumService.CalculateCarPremium(new CarPremiumDTO
+                {
+                    CarValue               = premiumAmount,   // best proxy — original annual premium
+                    CarAge                 = carAgeAtRenewal,
+                    FuelType               = FuelType.Petrol, // not stored; use neutral default
+                    CityTier               = CityTier.Tier1,  // not stored; use neutral default
+                    NoClaimBonusPercentage = 0,
+                    HasZeroDepCover        = false
+                });
+                newPremiumAmount = result.AnnualPremium;
+            }
+            else if (homeSnap != null)
+            {
+                var result = _premiumService.CalculateHomePremium(new HomePremiumDTO
+                {
+                    HouseCost         = homeSnap.HouseCost,
+                    Floors            = homeSnap.Floors,
+                    Location          = homeSnap.Address,
+                    HasFireSafety     = false,
+                    HasSecuritySystem = false
+                });
+                newPremiumAmount = result.AnnualPremium;
+            }
+            else
+            {
+                newPremiumAmount = premiumAmount;
+            }
+
+            var newPolicyId = Guid.NewGuid();
+
+            var newPolicy = new Policy
+            {
+                PolicyId         = newPolicyId,
+                UserId           = userId,
+                PolicyType       = policyType,
+                PremiumAmount    = newPremiumAmount,
+                PaidAmount       = 0,
+                PremiumFrequency = premiumFrequency,
+                Status           = PolicyStatus.Draft,
+                CreatedAt        = DateTime.UtcNow,
+            };
+
+            if (healthSnap != null)
+            {
+                newPolicy.HealthPolicy = new HealthPolicy
+                {
+                    HealthPolicyId    = Guid.NewGuid(),
+                    PolicyId          = newPolicyId,
+                    Age               = healthSnap.Age,
+                    HeightCm          = healthSnap.HeightCm,
+                    WeightKg          = healthSnap.WeightKg,
+                    IsSmoker          = healthSnap.IsSmoker,
+                    HasChronicDisease = healthSnap.HasChronicDisease,
+                    CoverageAmount    = healthSnap.CoverageAmount
+                };
+            }
+            else if (carSnap != null)
+            {
+                newPolicy.CarPolicy = new CarPolicy
+                {
+                    CarPolicyId = Guid.NewGuid(),
+                    PolicyId    = newPolicyId,
+                    CarModel    = carSnap.CarModel,
+                    Color       = carSnap.Color,
+                    VIN         = carSnap.VIN,
+                    Year        = carSnap.Year
+                };
+            }
+            else if (homeSnap != null)
+            {
+                newPolicy.HomePolicy = new HomePolicy
+                {
+                    HomePolicyId = Guid.NewGuid(),
+                    PolicyId     = newPolicyId,
+                    HouseCost    = homeSnap.HouseCost,
+                    Floors       = homeSnap.Floors,
+                    Address      = homeSnap.Address
+                };
+            }
+
+            await _policyRepository.AddAsync(newPolicy);
+            await _policyRepository.SaveChangesAsync();
+
+            return new CreatePolicyResponseDTO
+            {
+                PolicyId      = newPolicyId,
+                Status        = PolicyStatus.Draft.ToString(),
+                AnnualPremium = newPremiumAmount,
+                Message       = $"{policyType} policy renewed at updated premium. Proceed to payment to activate."
+            };
+        }
+
+        // CANCEL POLICY
+        public async Task<string> CancelPolicyAsync(Guid policyId, Guid userId)        {
             var policy = await _policyRepository.GetByIdAsync(policyId)
                 ?? throw new KeyNotFoundException("Policy not found");
 
@@ -431,6 +552,33 @@ namespace PolicyService.Application.Services
 			};
 		}
            
+        // ADMIN: UPDATE POLICY STATUS
+        public async Task<string> UpdatePolicyStatusAsync(Guid policyId, string status)
+        {
+            var policy = await _policyRepository.GetByIdAsync(policyId)
+                ?? throw new KeyNotFoundException("Policy not found");
+
+            if (!Enum.TryParse<PolicyStatus>(status, true, out var newStatus))
+                throw new ArgumentException($"Invalid status '{status}'. Valid values: Draft, PendingPayment, Active, Cancelled, Expired");
+
+            if (policy.Status == newStatus)
+                throw new InvalidOperationException($"Policy is already in '{status}' status");
+
+            policy.Status = newStatus;
+
+            // Set dates when activating
+            if (newStatus == PolicyStatus.Active && policy.StartDate == null)
+            {
+                policy.StartDate = DateTime.UtcNow;
+                policy.EndDate = DateTime.UtcNow.AddYears(1);
+            }
+
+            await _policyRepository.UpdateAsync(policy);
+            await _policyRepository.SaveChangesAsync();
+
+            return $"Policy status updated to '{status}' successfully";
+        }
+
         // ADMIN: GET POLICY BY ID (no ownership check)
         public async Task<PolicyDetailDTO> AdminGetPolicyByIdAsync(Guid policyId)
         {
@@ -440,6 +588,7 @@ namespace PolicyService.Application.Services
             return new PolicyDetailDTO
             {
                 PolicyId = policy.PolicyId,
+                UserId = policy.UserId,
                 PolicyType = policy.PolicyType.ToString(),
                 Status = policy.Status.ToString(),
                 TotalPremium = policy.PremiumAmount,

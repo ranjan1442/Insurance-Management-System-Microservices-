@@ -1,30 +1,32 @@
 <Solution>
-  <Folder Name="/AdminService/">
+  <Folder Name="/Backend/">
+    <Project Path="ApiGateWay/ApiGateWay.csproj" Id="47fa1d00-9d51-4dec-87b0-4ad3261acbc7" />
+  </Folder>
+  <Folder Name="/Backend/AdminService/">
     <Project Path="AdminService.Api/AdminService.Api.csproj" Id="8917ccb6-6484-4056-bdd5-f31d911754af" />
     <Project Path="AdminService.Application/AdminService.Application.csproj" Id="21bc4d21-f748-4dff-b3d6-54238c5ef988" />
     <Project Path="AdminService.Domain/AdminService.Domain.csproj" Id="ad1614f2-d17b-4def-8ae6-86b40c1ff546" />
     <Project Path="AdminService.Infrastructure/AdminService.Infrastructure.csproj" Id="e350e449-9a77-4f9c-bfb0-c1358022d168" />
   </Folder>
-  <Folder Name="/AuthService/">
+  <Folder Name="/Backend/AuthService/">
     <Project Path="AuthService.Api/AuthService.Api.csproj" />
     <Project Path="AuthService.Application/AuthService.Application.csproj" />
     <Project Path="AuthService.Domain/AuthService.Domain.csproj" />
     <Project Path="AuthService.Infrastructure/AuthService.Infrastructure.csproj" />
   </Folder>
-  <Folder Name="/ClaimService/">
+  <Folder Name="/Backend/ClaimService/">
     <Project Path="ClaimService.Api/ClaimService.Api.csproj" Id="35068ec2-18e6-4e70-b63d-c65a6883dad8" />
     <Project Path="ClaimService.Application/ClaimService.Application.csproj" Id="f217982c-ced2-4f74-8054-d3d77170ee15" />
     <Project Path="ClaimService.Domain/ClaimService.Domain.csproj" Id="e426840e-d426-4be2-83d1-ddf3498e2bb4" />
     <Project Path="ClaimService.Infrastructure/ClaimService.Infrastructure.csproj" Id="a3ad701f-ef90-44be-81c6-8af786f77d01" />
   </Folder>
-  <Folder Name="/PolicyService/">
+  <Folder Name="/Backend/PolicyService/">
     <Project Path="PolicyService.Api/PolicyService.Api.csproj" Id="351cfc9a-f970-45cf-911d-02fbf4bf5a29" />
     <Project Path="PolicyService.Application/PolicyService.Application.csproj" Id="0e955521-a74e-42a4-b2ce-50b5aed3e672" />
     <Project Path="PolicyService.Domain/PolicyService.Domain.csproj" Id="8e30e5fa-770c-47fb-b013-11f1a7801087" />
     <Project Path="PolicyService.Infrastructure/PolicyService.Infrastructure.csproj" Id="45a37383-8e97-4043-a719-e47c56568498" />
   </Folder>
-  <Folder Name="/Solution Items/">
+  <Folder Name="/Backend/Solution Items/">
     <File Path=".gitignore" />
   </Folder>
-  <Project Path="ApiGateWay/ApiGateWay.csproj" Id="47fa1d00-9d51-4dec-87b0-4ad3261acbc7" />
 </Solution>

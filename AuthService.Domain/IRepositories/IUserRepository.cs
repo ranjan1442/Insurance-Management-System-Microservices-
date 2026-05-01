@@ -20,6 +20,7 @@ namespace AuthService.Domain.IRepositories
 		Task<RefreshToken?> GetRefreshTokenByUserIdAsync(string userId);
 		Task<bool> RevokeRefreshTokenAsync(RefreshToken refreshToken);
 		Task<IList<User>> GetAllUsersAsync();
+		Task<IList<User>> GetAllCustomersAsync();
 		Task<bool> DeleteUserAsync(User user, string password);
 		Task<bool> SaveEmailOtpAsync(EmailConfirmationOtp otp);
 		Task<EmailConfirmationOtp?> GetLatestEmailOtpAsync(Guid userId);

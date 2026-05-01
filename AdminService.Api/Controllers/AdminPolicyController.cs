@@ -48,5 +48,13 @@ namespace AdminService.Api.Controllers
 			var result = await _adminPolicyService.CancelPolicyAsync(id);
 			return Ok(new { success = true, message = result.Message });
 		}
+
+		// PATCH /api/admin/policies/{id}/status
+		[HttpPatch("{id}/status")]
+		public async Task<IActionResult> UpdatePolicyStatus(Guid id, [FromBody] PolicyStatusUpdateDTO dto)
+		{
+			var result = await _adminPolicyService.UpdatePolicyStatusAsync(id, dto.Status);
+			return Ok(new { success = true, data = result, message = result.Message });
+		}
 	}
 }

@@ -20,6 +20,19 @@ namespace ApiGateWay
 				.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true)
 				.AddEnvironmentVariables();
 
+			// CORS — allow Angular dev server
+			builder.Services.AddCors(options =>
+			{
+				options.AddPolicy("AllowAngular", policy =>
+				{
+					policy
+						.WithOrigins("http://localhost:4200")
+						.AllowAnyHeader()
+						.AllowAnyMethod()
+						.AllowCredentials();
+				});
+			});
+
 			// JWT validation at gateway level
 			var jwtKey = builder.Configuration["Jwt:Key"]!;
 			builder.Services
@@ -46,6 +59,9 @@ namespace ApiGateWay
 			builder.Services.AddOcelot(builder.Configuration);
 
 			var app = builder.Build();
+
+			// CORS must be before authentication and Ocelot
+			app.UseCors("AllowAngular");
 
 			app.UseAuthentication();
 			app.UseAuthorization();

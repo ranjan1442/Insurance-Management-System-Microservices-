@@ -89,8 +89,7 @@ namespace AuthService.Infrastructure.Repositories
 		{
 			var appUser = MapToApplicationUser(user);
 			var result = await _userManager.CreateAsync(appUser, password);
-			
-			return true;
+			return result.Succeeded; // return actual result, don't swallow failures
 		}
 
 
@@ -109,8 +108,6 @@ namespace AuthService.Infrastructure.Repositories
 			appUser.ProfilePhotoUrl = user.ProfilePhotoUrl;
 			appUser.IsActive = user.IsActive;
 			appUser.EmailConfirmed = user.IsEmailConfirmed;
-			appUser.RefreshToken = user.RefreshToken;
-			appUser.RefreshTokenExpiry = user.RefreshTokenExpiry;
 
 			var result = await _userManager.UpdateAsync(appUser);
 			return result.Succeeded;
@@ -130,14 +127,23 @@ namespace AuthService.Infrastructure.Repositories
 		}
 
 
-		// ADD USER TO ROLE
+		// ADD USER TO ROLE — uses normalized name lookup for reliability
 		public async Task<bool> AddUserToRoleAsync(User user, string role)
 		{
 			var appUser = await _userManager.FindByIdAsync(user.Id.ToString());
 			if (appUser == null)
 				return false;
 
-			var result = await _userManager.AddToRoleAsync(appUser, role);
+			// Find role by normalized name to handle any case variation
+			var normalizedRole = role.ToUpperInvariant();
+			var roleEntity = await _dbContext.Roles
+				.FirstOrDefaultAsync(r => r.NormalizedName == normalizedRole);
+
+			if (roleEntity == null)
+				throw new InvalidOperationException($"Role '{role}' does not exist.");
+
+			// Use the exact role name from DB to ensure Identity finds it
+			var result = await _userManager.AddToRoleAsync(appUser, roleEntity.Name!);
 			return result.Succeeded;
 		}
 
@@ -161,9 +167,13 @@ namespace AuthService.Infrastructure.Repositories
 			if (appUser == null)
 				return false;
 
-			var result = await _userManager.ChangePasswordAsync(appUser, currentPassword, newPassword)
-				?? throw new Exception("currentpassword and new password doesn't match or new password format is incorrect.");
-			return result.Succeeded;
+			var result = await _userManager.ChangePasswordAsync(appUser, currentPassword, newPassword);
+			if (!result.Succeeded)
+			{
+				var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+				throw new InvalidOperationException($"Password change failed: {errors}");
+			}
+			return true;
 		}
 
 
@@ -197,6 +207,20 @@ namespace AuthService.Infrastructure.Repositories
 		{
 			var appUsers = await _userManager.Users.ToListAsync();
 			return appUsers.Select(MapToDomain).ToList();
+		}
+
+		// GET ALL CUSTOMERS — single JOIN query, no N+1
+		public async Task<IList<User>> GetAllCustomersAsync()
+		{
+			var customerUsers = await (
+				from user in _userManager.Users
+				join userRole in _dbContext.UserRoles on user.Id equals userRole.UserId
+				join role in _dbContext.Roles on userRole.RoleId equals role.Id
+				where role.NormalizedName == "CUSTOMER"
+				select user
+			).ToListAsync();
+
+			return customerUsers.Select(MapToDomain).ToList();
 		}
 
 

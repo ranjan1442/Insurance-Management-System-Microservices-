@@ -54,6 +54,15 @@ namespace AdminService.Api.Controllers
 			return File(stream, contentType, fileName);
 		}
 
+		// GET /api/admin/claims/{id}/documents/{documentId}/view
+		[HttpGet("{id}/documents/{documentId}/view")]
+		public async Task<IActionResult> ViewDocument(Guid id, Guid documentId)
+		{
+			var (stream, fileName, contentType) = await _adminClaimService.ViewDocumentAsync(id, documentId);
+			Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
+			return File(stream, contentType);
+		}
+
 		// POST /api/admin/claims/{id}/review
 		[HttpPost("{id}/review")]
 		public async Task<IActionResult> StartReview(Guid id)

@@ -57,15 +57,24 @@ builder.Services.AddSwaggerGen(c =>
 
 // DB
 builder.Services.AddDbContext<PolicyDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("PolicyDbConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("PolicyDbConnection"),
+        sqlOptions => sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(10),
+            errorNumbersToAdd: null)
+    ));
 
 // DI
 builder.Services.AddScoped<IPolicyRepository, PolicyRepository>();
 builder.Services.AddScoped<IPolicyService, PolicyService.Application.Services.PolicyService>();
 builder.Services.AddScoped<IPremiumCalculationService, PremiumCalculationService>();
+builder.Services.AddScoped<IRazorpayService, PolicyService.Application.Services.RazorpayService>();
 
 // Background service — auto-expires policies hourly
 builder.Services.AddHostedService<PolicyExpiryService>();
+// Background service — flips Active → PendingPayment when installment is due
+builder.Services.AddHostedService<InstallmentDueService>();
 
 
 //JWT-BEARER

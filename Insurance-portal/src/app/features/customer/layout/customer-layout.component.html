@@ -1,0 +1,78 @@
+<div class="layout">
+
+  <!-- Sidebar Overlay (mobile) -->
+  <div class="sidebar-overlay" [class.visible]="sidebarOpen" (click)="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" [class.open]="sidebarOpen">
+    <!-- Brand -->
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="white" width="20" height="20">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-name">Nexusure</span>
+        <span class="brand-sub">Insurance Portal</span>
+      </div>
+    </div>
+
+    <!-- Nav — no Profile item; profile is accessed via top-right avatar -->
+    <nav class="nav">
+      <a routerLink="/customer/dashboard" routerLinkActive="active" class="nav-item">
+        <span class="material-symbols-outlined nav-icon">dashboard</span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+      <a routerLink="/customer/policies" routerLinkActive="active" class="nav-item">
+        <span class="material-symbols-outlined nav-icon">policy</span>
+        <span class="nav-label">My Policies</span>
+      </a>
+      <a routerLink="/customer/claims" routerLinkActive="active" class="nav-item">
+        <span class="material-symbols-outlined nav-icon">assignment_late</span>
+        <span class="nav-label">My Claims</span>
+      </a>
+      <a routerLink="/customer/payments" routerLinkActive="active" class="nav-item">
+        <span class="material-symbols-outlined nav-icon">payments</span>
+        <span class="nav-label">Payments</span>
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main area -->
+  <div class="main-area" [class.sidebar-open]="sidebarOpen">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <button class="hamburger" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+        <span class="material-symbols-outlined">{{ sidebarOpen ? 'menu_open' : 'menu' }}</span>
+      </button>
+      <div class="topbar-right">
+        <!-- Clicking avatar navigates to profile page -->
+        <a routerLink="/customer/profile" class="avatar-btn" aria-label="My Profile">
+          <div class="topbar-avatar">{{ userInitials }}</div>
+        </a>
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+
+  <!-- Toast notifications -->
+  <app-toast />
+
+  <!-- Confirm dialog -->
+  <app-confirm-dialog />
+
+  <!-- Payment history drawer -->
+  <app-history-drawer />
+
+  <!-- Floating support button -->
+  <button class="fab" aria-label="Support">
+    <span class="material-symbols-outlined">support_agent</span>
+  </button>
+
+</div>

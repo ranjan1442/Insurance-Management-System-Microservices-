@@ -73,6 +73,12 @@ namespace ClaimService.Infrastructure.Repositories
 			return await _context.ClaimDocuments.FirstOrDefaultAsync(d => d.Id == documentId);
 		}
 
+		public Task DeleteDocumentAsync(ClaimDocument document)
+		{
+			_context.ClaimDocuments.Remove(document);
+			return Task.CompletedTask;
+		}
+
 		public async Task<(List<Claim> Items, int TotalCount)> GetAllClaimsFilteredAsync(
 			string? status, Guid? userId, DateTime? fromDate, DateTime? toDate,
 			int page, int pageSize)

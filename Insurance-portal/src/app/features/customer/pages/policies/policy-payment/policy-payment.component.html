@@ -1,0 +1,119 @@
+<div class="page">
+
+  <!-- ── Loading ──────────────────────────────────────────────────────────── -->
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="skeleton-card"></div>
+  </div>
+
+  <!-- ── Error ────────────────────────────────────────────────────────────── -->
+  <div class="error-state" *ngIf="!isLoading && errorMessage">
+    <span class="material-symbols-outlined">error_outline</span>
+    <p>{{ errorMessage }}</p>
+    <a routerLink="/customer/policies" class="btn-back">Back to Policies</a>
+  </div>
+
+  <!-- ── Success state ─────────────────────────────────────────────────────── -->
+  <div class="success-state" *ngIf="paid">
+    <div class="success-icon">
+      <span class="material-symbols-outlined">check_circle</span>
+    </div>
+    <h2>Payment Successful!</h2>
+    <p>Your policy is now <strong>Active</strong>. Redirecting to your policy details...</p>
+    <div class="success-spinner"></div>
+  </div>
+
+  <!-- ── Payment content ──────────────────────────────────────────────────── -->
+  <ng-container *ngIf="!isLoading && !errorMessage && !paid && policy">
+
+    <a routerLink="/customer/policies" class="back-link">
+      <span class="material-symbols-outlined">arrow_back</span>
+      Back to Policies
+    </a>
+
+    <div class="pay-header">
+      <div class="pay-icon" [ngClass]="'icon-' + policy.policyType.toLowerCase()">
+        <span class="material-symbols-outlined">
+          {{ policy.policyType === 'Health' ? 'health_and_safety' : policy.policyType === 'Car' ? 'directions_car' : 'home' }}
+        </span>
+      </div>
+      <div>
+        <h1 class="pay-title">Complete Your Payment</h1>
+        <p class="pay-sub">{{ policy.policyType }} Insurance — {{ policy.premiumFrequency }} plan</p>
+      </div>
+    </div>
+
+    <div class="pay-layout">
+
+      <!-- Policy summary -->
+      <div class="summary-card">
+        <h3 class="card-title">Policy Summary</h3>
+
+        <div class="summary-rows">
+          <div class="summary-row">
+            <span class="sl">Policy Type</span>
+            <span class="sv">{{ policy.policyType }} Insurance</span>
+          </div>
+          <div class="summary-row">
+            <span class="sl">Status</span>
+            <span class="sv"><span class="badge badge-blue">Draft</span></span>
+          </div>
+          <div class="summary-row">
+            <span class="sl">Payment Frequency</span>
+            <span class="sv">{{ policy.premiumFrequency }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="sl">Annual Premium</span>
+            <span class="sv font-bold">{{ policy.totalPremium | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="summary-row highlight-row">
+            <span class="sl">Amount Due Now</span>
+            <span class="sv amount-due">{{ installmentAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <span class="material-symbols-outlined">info</span>
+          <div>
+            <p>After payment, your policy will become <strong>Active</strong> and your 1-year coverage period will begin immediately.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment action -->
+      <div class="pay-action-card">
+        <h3 class="card-title">Payment Details</h3>
+
+        <div class="pay-amount-display">
+          <p class="pad-label">Amount to Pay</p>
+          <p class="pad-value">{{ installmentAmount | currency:'INR':'symbol':'1.0-0' }}</p>
+          <p class="pad-freq">{{ policy.premiumFrequency }} installment</p>
+        </div>
+
+        <div class="pay-method">
+          <div class="method-icon">
+            <span class="material-symbols-outlined">account_balance</span>
+          </div>
+          <div>
+            <p class="method-name">Secure Payment</p>
+            <p class="method-sub">Processed instantly via our payment gateway</p>
+          </div>
+          <span class="material-symbols-outlined check-icon">check_circle</span>
+        </div>
+
+        <button class="btn-pay" (click)="pay()" [disabled]="paying">
+          <span class="spinner" *ngIf="paying"></span>
+          <span class="material-symbols-outlined" *ngIf="!paying">payments</span>
+          {{ paying ? 'Processing Payment...' : 'Pay ' + (installmentAmount | currency:'INR':'symbol':'1.0-0') }}
+        </button>
+
+        <p class="pay-note">
+          <span class="material-symbols-outlined">lock</span>
+          Your payment is secured and encrypted
+        </p>
+      </div>
+
+    </div>
+
+  </ng-container>
+
+</div>

@@ -1,0 +1,173 @@
+<div class="page">
+
+  <a routerLink="/customer/policies/buy" class="back-link">
+    <span class="material-symbols-outlined">arrow_back</span>
+    {{ step === 'review' ? 'Back to Details' : 'Back to Policy Types' }}
+  </a>
+
+  <div class="step-bar">
+    <div class="step" [class.active]="step === 'form'" [class.done]="step === 'review'">
+      <div class="step-num">{{ step === 'review' ? '✓' : '1' }}</div>
+      <span>Property Details</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step" [class.active]="step === 'review'">
+      <div class="step-num">2</div>
+      <span>Review & Pay</span>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <div class="header-icon icon-home">
+      <span class="material-symbols-outlined">home</span>
+    </div>
+    <div>
+      <h1 class="page-title">Home Insurance</h1>
+      <p class="page-sub">{{ step === 'form' ? 'Enter your property details and calculate your premium' : 'Review your policy details before confirming' }}</p>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <ng-container *ngIf="step === 'form'">
+    <div class="form-layout">
+      <form [formGroup]="form">
+        <div class="form-card">
+
+          <div class="card-section">
+            <p class="section-title">Property Details</p>
+            <div class="form-grid">
+              <div class="field">
+                <label>House Cost (₹)</label>
+                <input type="number" formControlName="houseCost" placeholder="e.g. 5000000" />
+                <span class="field-err" *ngIf="f['houseCost'].touched && f['houseCost'].errors?.['required']">Required</span>
+                <span class="field-err" *ngIf="f['houseCost'].touched && f['houseCost'].errors?.['min']">Minimum property value is ₹1,00,000</span>
+                <span class="field-err" *ngIf="f['houseCost'].touched && f['houseCost'].errors?.['max']">Maximum property value is ₹50,00,00,000</span>
+              </div>
+              <div class="field">
+                <label>Number of Floors</label>
+                <input type="number" formControlName="floors" min="1" max="50" />
+                <span class="field-err" *ngIf="f['floors'].touched && f['floors'].errors?.['required']">Required</span>
+                <span class="field-err" *ngIf="f['floors'].touched && f['floors'].errors?.['min']">Minimum 1 floor</span>
+                <span class="field-err" *ngIf="f['floors'].touched && f['floors'].errors?.['max']">Maximum 50 floors for residential property</span>
+              </div>
+              <div class="field full">
+                <label>Full Address</label>
+                <input type="text" formControlName="address" placeholder="e.g. 12 MG Road, Bengaluru" />
+                <span class="field-err" *ngIf="f['address'].touched && f['address'].errors?.['required']">Required</span>
+                <span class="field-err" *ngIf="f['address'].touched && f['address'].errors?.['minlength']">Please enter a complete address (min 10 characters)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-section">
+            <p class="section-title">Safety Features</p>
+            <div class="form-grid">
+              <div class="toggle-field">
+                <span class="toggle-label">Fire Safety System?</span>
+                <label class="toggle"><input type="checkbox" formControlName="hasFireSafety" /><span class="track"></span></label>
+              </div>
+              <div class="toggle-field">
+                <span class="toggle-label">Security System?</span>
+                <label class="toggle"><input type="checkbox" formControlName="hasSecuritySystem" /><span class="track"></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-section">
+            <p class="section-title">Payment Frequency</p>
+            <div class="form-grid cols-1">
+              <div class="field">
+                <label>How often would you like to pay?</label>
+                <select formControlName="premiumFrequency">
+                  <option *ngFor="let opt of frequencyOptions" [value]="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-submit" (click)="goToReview()" [disabled]="calculating">
+              <span class="spinner" *ngIf="calculating"></span>
+              <span class="material-symbols-outlined" *ngIf="!calculating">arrow_forward</span>
+              {{ calculating ? 'Calculating...' : (premium ? 'Review & Confirm →' : 'Calculate & Review →') }}
+            </button>
+          </div>
+
+        </div>
+      </form>
+
+      <div class="right-col">
+        <div class="premium-card">
+          <div class="premium-header"><span class="material-symbols-outlined">calculate</span><h3>Premium Estimate</h3></div>
+          <div class="premium-body">
+            <div class="premium-empty" *ngIf="!premium && !calcError && !calculating">
+              <span class="material-symbols-outlined">info</span>
+              <p>Click "Calculate & Review" to see your premium</p>
+            </div>
+            <div class="calc-error" *ngIf="calcError">{{ calcError }}</div>
+            <ng-container *ngIf="premium">
+              <div class="premium-rows">
+                <div class="premium-row"><span class="row-label">Monthly</span><span class="row-val">{{ premium.monthlyPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+                <div class="premium-row"><span class="row-label">Quarterly</span><span class="row-val">{{ premium.quarterlyPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+                <div class="premium-row highlight"><span class="row-label">Annual</span><span class="row-val-lg">{{ premium.annualPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+              </div>
+              <div class="premium-meta">
+                <span>Duration <strong>{{ premium.policyDurationMonths }} months</strong></span>
+              </div>
+            </ng-container>
+            <button class="btn-calc" (click)="calculatePremium()" [disabled]="calculating">
+              <span class="spinner" *ngIf="calculating"></span>
+              <span class="material-symbols-outlined" *ngIf="!calculating">calculate</span>
+              {{ calculating ? 'Calculating...' : 'Recalculate' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- STEP 2 -->
+  <ng-container *ngIf="step === 'review' && premium">
+    <div class="review-layout">
+      <div class="review-card">
+        <div class="review-section-title"><span class="material-symbols-outlined">home</span>Policy Details</div>
+        <div class="review-rows">
+          <div class="review-row"><span class="rl">House Cost</span><span class="rv">{{ form.value.houseCost | currency:'INR':'symbol':'1.0-0' }}</span></div>
+          <div class="review-row"><span class="rl">Floors</span><span class="rv">{{ form.value.floors }}</span></div>
+          <div class="review-row"><span class="rl">Address</span><span class="rv">{{ form.value.address }}</span></div>
+          <div class="review-row"><span class="rl">Fire Safety</span><span class="rv"><span class="tag" [ngClass]="form.value.hasFireSafety ? 'tag-green' : 'tag-gray'">{{ form.value.hasFireSafety ? 'Yes' : 'No' }}</span></span></div>
+          <div class="review-row"><span class="rl">Security System</span><span class="rv"><span class="tag" [ngClass]="form.value.hasSecuritySystem ? 'tag-green' : 'tag-gray'">{{ form.value.hasSecuritySystem ? 'Yes' : 'No' }}</span></span></div>
+          <div class="review-row"><span class="rl">Payment Frequency</span><span class="rv freq-badge">{{ selectedFrequencyLabel }}</span></div>
+        </div>
+        <button class="btn-edit" (click)="backToForm()"><span class="material-symbols-outlined">edit</span>Edit Details</button>
+      </div>
+
+      <div class="review-right">
+        <div class="payment-summary-card">
+          <div class="ps-header"><span class="material-symbols-outlined">payments</span><h3>Payment Summary</h3></div>
+          <div class="ps-body">
+            <div class="ps-amount">
+              <p class="ps-label">You pay {{ selectedFrequencyLabel }}</p>
+              <p class="ps-value">{{ selectedPremiumAmount | currency:'INR':'symbol':'1.0-0' }}</p>
+            </div>
+            <div class="ps-breakdown">
+              <div class="ps-row"><span>Monthly</span><span>{{ premium.monthlyPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+              <div class="ps-row"><span>Quarterly</span><span>{{ premium.quarterlyPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+              <div class="ps-row ps-row-highlight"><span>Annual Total</span><span>{{ premium.annualPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+            </div>
+            <div class="ps-meta">
+              <span class="material-symbols-outlined">info</span>
+              Your policy will be in <strong>Draft</strong> status until payment is completed on the next screen.
+            </div>
+            <button class="btn-confirm" (click)="confirmAndBuy()" [disabled]="submitting">
+              <span class="spinner" *ngIf="submitting"></span>
+              <span class="material-symbols-outlined" *ngIf="!submitting">verified</span>
+              {{ submitting ? 'Creating Policy...' : 'Confirm & Proceed to Payment' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+</div>

@@ -95,6 +95,15 @@ namespace ClaimService.Api.Controllers
 			return File(stream, contentType, fileName);
 		}
 
+		// GET /api/admin/claims/{id}/documents/{documentId}/view
+		[HttpGet("{id}/documents/{documentId}/view")]
+		public async Task<IActionResult> ViewDocument(Guid id, Guid documentId)
+		{
+			var (stream, fileName, contentType) = await _claimService.DownloadSingleDocumentAsync(documentId, id);
+			Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
+			return File(stream, contentType);
+		}
+
 		private static string GetContentType(string fileName) =>
 			Path.GetExtension(fileName).ToLower() switch
 			{

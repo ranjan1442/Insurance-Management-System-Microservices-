@@ -1,0 +1,211 @@
+// ── Variables ─────────────────────────────────────
+$sidebar-width: 256px;
+$topbar-height: 64px;
+$bg-sidebar: #0f172a;
+$bg-surface: #1f1f28;
+$bg-surface-high: #2a2933;
+$border: #1e293b;
+$indigo: #6366f1;
+$indigo-dim: rgba(99, 102, 241, 0.1);
+$text-primary: #f1f5f9;
+$text-muted: #64748b;
+$text-nav: #94a3b8;
+
+// ── Sidebar ───────────────────────────────────────
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: $sidebar-width;
+  background: $bg-sidebar;
+  border-right: 1px solid $border;
+  display: flex;
+  flex-direction: column;
+  z-index: 60;
+  overflow-y: auto;
+}
+
+.sidebar-top {
+  padding: 2rem 1.5rem;
+  flex: 1;
+}
+
+.sidebar-bottom {
+  padding: 1.5rem;
+  border-top: 1px solid rgba(30, 41, 59, 0.5);
+}
+
+// Brand
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    background: $indigo;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .material-symbols-outlined {
+      color: white;
+      font-size: 22px;
+    }
+  }
+
+  .brand-name {
+    color: $indigo;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    line-height: 1;
+  }
+
+  .brand-sub {
+    color: $text-muted;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 3px;
+  }
+}
+
+// Nav
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  color: $text-nav;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.15s;
+  cursor: pointer;
+
+  .material-symbols-outlined { font-size: 20px; }
+
+  &:hover {
+    color: $text-primary;
+    background: rgba(255,255,255,0.05);
+  }
+
+  &.active {
+    color: $indigo;
+    background: $indigo-dim;
+    border-right: 2px solid $indigo;
+    margin-right: -1.5rem;
+    padding-right: calc(1rem + 2px);
+  }
+}
+
+// ── Top bar ───────────────────────────────────────
+.topbar {
+  position: fixed;
+  top: 0;
+  left: $sidebar-width;
+  right: 0;
+  height: $topbar-height;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid $border;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  z-index: 50;
+}
+
+.topbar-left {
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: $text-muted;
+      font-size: 18px;
+    }
+
+    .search-input {
+      background: rgba(30, 41, 59, 0.5);
+      border: none;
+      border-radius: 999px;
+      padding: 0.5rem 1rem 0.5rem 2.5rem;
+      font-size: 0.875rem;
+      color: $text-primary;
+      width: 260px;
+      outline: none;
+      font-family: 'Manrope', sans-serif;
+      transition: box-shadow 0.2s;
+
+      &::placeholder { color: $text-muted; }
+      &:focus { box-shadow: 0 0 0 1px $indigo; }
+    }
+  }
+}
+
+.topbar-right {
+  .avatar-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.75rem 0.4rem 1rem;
+    border-left: 1px solid $border;
+    background: transparent;
+    border-top: none;
+    border-right: none;
+    border-bottom: none;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s;
+
+    &:hover { background: rgba(255,255,255,0.04); }
+
+    .admin-text {
+      text-align: right;
+
+      .admin-name {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: $text-primary;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .admin-role {
+        font-size: 0.65rem;
+        color: $text-muted;
+        margin-top: 2px;
+      }
+    }
+
+    .avatar {
+      .material-symbols-outlined {
+        font-size: 32px;
+        color: $text-nav;
+      }
+    }
+  }
+}
+
+// ── Main content ──────────────────────────────────
+.main-content {
+  margin-left: $sidebar-width;
+  margin-top: $topbar-height;
+  min-height: calc(100vh - #{$topbar-height});
+  background: #13121b;
+}

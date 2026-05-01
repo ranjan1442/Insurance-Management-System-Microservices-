@@ -73,6 +73,21 @@ namespace AdminService.Infrastructure.Clients
 			return result!;
 		}
 
+		public async Task<PolicyStatusResponseDTO> UpdatePolicyStatusAsync(Guid policyId, string status)
+		{
+			var request = BuildRequest(HttpMethod.Patch, $"/api/admin/policies/{policyId}/status");
+			request.Content = JsonContent.Create(new { Status = status });
+			var response = await _httpClient.SendAsync(request);
+			await EnsureSuccessAsync(response);
+
+			return new PolicyStatusResponseDTO
+			{
+				PolicyId = policyId,
+				Status = status,
+				Message = $"Policy status updated to '{status}' successfully"
+			};
+		}
+
 		private HttpRequestMessage BuildRequest(HttpMethod method, string url)
 		{
 			var request = new HttpRequestMessage(method, url);

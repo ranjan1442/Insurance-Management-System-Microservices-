@@ -14,7 +14,10 @@ namespace AuthService.Application.IServices
 		Task<AuthResponseDTO> RefreshTokenAsync(string refreshToken);
 		Task LogoutAsync(LogOutDTO dto);
 		Task<ProfileDTO> ViewProfileAsync(string id);
-		Task<IList<ProfileDTO>> GetAllUsersAsync();
+		Task UpdateProfileAsync(string userId, UpdateProfileDTO dto);
+		Task<IList<AdminUserProfileDTO>> GetAllUsersAsync();
+		Task<AdminUserProfileDTO> GetUserByIdAsync(Guid userId);
+		Task SetUserActiveStatusAsync(Guid userId, bool isActive);
 
 		Task<bool> ChangePasswordAsync(string userId, string currentPassword, string newPassword);
 		Task<string> DeleteUserAsync(string email, DeleteDTO dto);

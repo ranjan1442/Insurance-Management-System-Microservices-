@@ -1,0 +1,498 @@
+<div class="wizard-page">
+
+  <!-- ── Back ──────────────────────────────────────────────────────────────── -->
+  <a routerLink="/customer/claims" class="back-link">
+    <span class="material-symbols-outlined">arrow_back</span>
+    Back to Claims
+  </a>
+
+  <!-- ── Progress bar ──────────────────────────────────────────────────────── -->
+  <div class="progress-bar-wrap">
+    <div class="progress-track">
+      <div class="progress-fill" [style.width.%]="(currentStep - 1) / 3 * 100"></div>
+    </div>
+    <div class="steps-row">
+      <div class="step-node"
+           *ngFor="let s of steps"
+           [class.done]="currentStep > s.n"
+           [class.active]="currentStep === s.n"
+           [class.clickable]="s.n < currentStep"
+           (click)="goToStep(s.n)">
+        <div class="node-circle">
+          <span class="material-symbols-outlined" *ngIf="currentStep > s.n">check</span>
+          <span class="material-symbols-outlined" *ngIf="currentStep <= s.n">{{ s.icon }}</span>
+        </div>
+        <span class="node-label">{{ s.label }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 1 — Incident Details                                             -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="step-card" *ngIf="currentStep === 1">
+    <div class="step-header">
+      <div class="step-icon-wrap">
+        <span class="material-symbols-outlined">crisis_alert</span>
+      </div>
+      <div>
+        <h2 class="step-title">Incident Details</h2>
+        <p class="step-sub">Tell us what happened and when</p>
+      </div>
+    </div>
+
+    <form [formGroup]="step1Form" class="step-body">
+
+      <!-- Policy selector -->
+      <div class="field">
+        <label class="field-label">Policy <span class="req">*</span></label>
+        <div class="skeleton-input" *ngIf="loadingPolicies"></div>
+        <div class="policy-cards" *ngIf="!loadingPolicies && policies.length > 0">
+          <label class="policy-card-opt"
+                 *ngFor="let p of policies"
+                 [class.selected]="step1Form.value.policyId === p.policyId">
+            <input type="radio" formControlName="policyId" [value]="p.policyId" />
+            <div class="pco-icon" [ngClass]="'pco-' + p.policyType.toLowerCase()">
+              <span class="material-symbols-outlined">
+                {{ p.policyType === 'Health' ? 'health_and_safety' : p.policyType === 'Car' ? 'directions_car' : 'home' }}
+              </span>
+            </div>
+            <div class="pco-info">
+              <span class="pco-type">{{ p.policyType }} Insurance</span>
+              <span class="pco-id">{{ p.policyId.substring(0, 8).toUpperCase() }}</span>
+            </div>
+            <span class="pco-check material-symbols-outlined">check_circle</span>
+          </label>
+        </div>
+        <p class="field-hint warn" *ngIf="!loadingPolicies && policies.length === 0">
+          <span class="material-symbols-outlined">warning</span>
+          You have no active policies eligible for a claim.
+        </p>
+        <span class="field-err" *ngIf="s1['policyId'].touched && s1['policyId'].invalid">
+          Please select a policy
+        </span>
+      </div>
+
+      <!-- Incident date -->
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Incident Date <span class="req">*</span></label>
+          <input type="date" formControlName="incidentDate" class="field-input"
+                 [max]="today" />
+          <span class="field-hint">Date the incident occurred</span>
+          <span class="field-err" *ngIf="s1['incidentDate'].touched && s1['incidentDate'].invalid">
+            Required
+          </span>
+        </div>
+
+        <!-- Incident type -->
+        <div class="field">
+          <label class="field-label">Incident Type <span class="req">*</span></label>
+          <div class="type-chips" *ngIf="incidentTypes.length > 0">
+            <label class="type-chip"
+                   *ngFor="let t of incidentTypes"
+                   [class.selected]="step1Form.value.incidentType === t">
+              <input type="radio" formControlName="incidentType" [value]="t" />
+              {{ t }}
+            </label>
+          </div>
+          <p class="field-hint" *ngIf="incidentTypes.length === 0">
+            Select a policy first to see incident types
+          </p>
+          <span class="field-err" *ngIf="s1['incidentType'].touched && s1['incidentType'].invalid">
+            Required
+          </span>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="field">
+        <label class="field-label">What happened? <span class="req">*</span></label>
+        <textarea formControlName="description" class="field-textarea" rows="4"
+                  [placeholder]="descriptionPlaceholder"></textarea>
+        <span class="field-hint">Minimum 20 characters — be as specific as possible</span>
+        <span class="field-err" *ngIf="s1['description'].touched && s1['description'].errors?.['required']">
+          Required
+        </span>
+        <span class="field-err" *ngIf="s1['description'].touched && s1['description'].errors?.['minlength']">
+          Please provide at least 20 characters
+        </span>
+      </div>
+
+    </form>
+
+    <div class="step-actions">
+      <a routerLink="/customer/claims" class="btn-ghost">Cancel</a>
+      <button class="btn-next" (click)="nextStep()">
+        <span>{{ createdClaimId ? 'Back to Review' : 'Continue' }}</span>
+        <span class="material-symbols-outlined">{{ createdClaimId ? 'fact_check' : 'arrow_forward' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 2 — Claim Details                                                -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="step-card" *ngIf="currentStep === 2">
+    <div class="step-header">
+      <div class="step-icon-wrap">
+        <span class="material-symbols-outlined">receipt_long</span>
+      </div>
+      <div>
+        <h2 class="step-title">Claim Details</h2>
+        <p class="step-sub">Provide financial and contextual information</p>
+      </div>
+    </div>
+
+    <form [formGroup]="step2Form" class="step-body">
+
+      <!-- Claim amount -->
+      <div class="field">
+        <label class="field-label">Claim Amount (₹) <span class="req">*</span></label>
+        <div class="amount-input-wrap">
+          <span class="amount-prefix">₹</span>
+          <input type="number" formControlName="claimAmount" class="field-input amount-input"
+                 placeholder="0" min="1" />
+        </div>
+        <span class="field-hint">Enter the estimated or actual cost of the loss / treatment</span>
+        <span class="field-err" *ngIf="s2['claimAmount'].touched && s2['claimAmount'].errors?.['required']">Required</span>
+        <span class="field-err" *ngIf="s2['claimAmount'].touched && s2['claimAmount'].errors?.['min']">Must be greater than 0</span>
+      </div>
+
+      <!-- ── Car-specific ── -->
+      <ng-container *ngIf="policyType === 'Car'">
+        <div class="context-banner car">
+          <span class="material-symbols-outlined">directions_car</span>
+          Vehicle-specific details
+        </div>
+        <div class="field">
+          <label class="field-label">Vehicle Damage Description</label>
+          <textarea formControlName="damageDesc" class="field-textarea" rows="3"
+                    placeholder="e.g. Front bumper cracked, bonnet dented, headlights broken..."></textarea>
+        </div>
+        <div class="field toggle-field">
+          <label class="toggle-label">
+            <span>Police report / FIR filed?</span>
+            <label class="toggle">
+              <input type="checkbox" formControlName="hasPoliceReport" />
+              <span class="track"></span>
+            </label>
+          </label>
+          <span class="field-hint">A police report strengthens your claim for theft or major accidents</span>
+        </div>
+      </ng-container>
+
+      <!-- ── Health-specific ── -->
+      <ng-container *ngIf="policyType === 'Health'">
+        <div class="context-banner health">
+          <span class="material-symbols-outlined">health_and_safety</span>
+          Medical details
+        </div>
+        <div class="field">
+          <label class="field-label">Hospital / Clinic Name</label>
+          <input type="text" formControlName="hospitalName" class="field-input"
+                 placeholder="e.g. Apollo Hospital, Bengaluru" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label">Admission Date</label>
+            <input type="date" formControlName="admissionDate" class="field-input" />
+          </div>
+          <div class="field">
+            <label class="field-label">Discharge Date</label>
+            <input type="date" formControlName="dischargeDate" class="field-input" />
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ── Home-specific ── -->
+      <ng-container *ngIf="policyType === 'Home'">
+        <div class="context-banner home">
+          <span class="material-symbols-outlined">home</span>
+          Property details
+        </div>
+        <div class="field">
+          <label class="field-label">Type of Damage</label>
+          <div class="type-chips">
+            <label class="type-chip" *ngFor="let t of ['Structural', 'Contents', 'Both']"
+                   [class.selected]="step2Form.value.damageType === t">
+              <input type="radio" formControlName="damageType" [value]="t" />
+              {{ t }}
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">Estimated Property Loss (₹)</label>
+          <div class="amount-input-wrap">
+            <span class="amount-prefix">₹</span>
+            <input type="number" formControlName="propertyLoss" class="field-input amount-input"
+                   placeholder="0" min="0" />
+          </div>
+          <span class="field-hint">Separate from your claim amount — helps us assess the damage</span>
+        </div>
+      </ng-container>
+
+    </form>
+
+    <div class="step-actions">
+      <button class="btn-ghost" (click)="prevStep()">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Back
+      </button>
+      <button class="btn-next" (click)="nextStep()">
+        <span>{{ createdClaimId ? 'Back to Review' : 'Continue' }}</span>
+        <span class="material-symbols-outlined">{{ createdClaimId ? 'fact_check' : 'arrow_forward' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 3 — Document Upload                                              -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="step-card" *ngIf="currentStep === 3">
+    <div class="step-header">
+      <div class="step-icon-wrap">
+        <span class="material-symbols-outlined">upload_file</span>
+      </div>
+      <div>
+        <h2 class="step-title">Supporting Documents</h2>
+        <p class="step-sub">Upload evidence to support your claim</p>
+      </div>
+    </div>
+
+    <div class="step-body">
+
+      <!-- Required docs checklist -->
+      <div class="doc-checklist" *ngIf="requiredDocs.length > 0">
+        <p class="checklist-title">
+          <span class="material-symbols-outlined">checklist</span>
+          Documents for {{ policyType }} claim
+        </p>
+        <div class="checklist-items">
+          <div class="checklist-item" *ngFor="let d of requiredDocs">
+            <span class="material-symbols-outlined ci-icon"
+                  [ngClass]="d.required ? 'ci-required' : 'ci-optional'">
+              {{ d.required ? 'radio_button_checked' : 'radio_button_unchecked' }}
+            </span>
+            <span class="ci-label">{{ d.label }}</span>
+            <span class="ci-badge" *ngIf="d.required">Required</span>
+            <span class="ci-badge optional" *ngIf="!d.required">Optional</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drop zone -->
+      <div class="drop-zone"
+           [class.drag-over]="isDragOver"
+           (dragover)="onDragOver($event)"
+           (dragleave)="onDragLeave()"
+           (drop)="onDrop($event)">
+        <span class="material-symbols-outlined dz-icon">cloud_upload</span>
+        <p class="dz-title">Drag & drop files here</p>
+        <p class="dz-sub">or</p>
+        <label class="btn-browse">
+          Browse Files
+          <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png"
+                 (change)="onFileInput($event)" style="display:none" />
+        </label>
+        <p class="dz-hint">PDF, JPG, PNG · Max 5 MB per file</p>
+      </div>
+
+      <!-- File list -->
+      <div class="file-list" *ngIf="uploadedFiles.length > 0">
+        <div class="file-item" *ngFor="let f of uploadedFiles; let i = index">
+          <div class="fi-icon">
+            <span class="material-symbols-outlined">{{ getFileIcon(f.type) }}</span>
+          </div>
+          <div class="fi-info">
+            <p class="fi-name">{{ f.name }}</p>
+            <p class="fi-meta">{{ formatSize(f.size) }}</p>
+            <div class="fi-progress" *ngIf="f.progress > 0 && !f.done && !f.error">
+              <div class="fi-bar" [style.width.%]="f.progress"></div>
+            </div>
+            <p class="fi-error" *ngIf="f.error">{{ f.error }}</p>
+          </div>
+          <span class="fi-done material-symbols-outlined" *ngIf="f.done">check_circle</span>
+          <button class="fi-remove" (click)="removeFile(i)" title="Remove">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div class="submit-error" *ngIf="submitError">
+        <span class="material-symbols-outlined">error_outline</span>
+        {{ submitError }}
+      </div>
+
+    </div>
+
+    <div class="step-actions">
+      <button class="btn-ghost" (click)="prevStep()">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Back
+      </button>
+      <button class="btn-next" (click)="nextStep()" [disabled]="submitting">
+        <span class="spinner-sm" *ngIf="submitting"></span>
+        <span *ngIf="!submitting">{{ uploadedFiles.length > 0 ? 'Upload & Continue' : 'Skip & Continue' }}</span>
+        <span class="material-symbols-outlined" *ngIf="!submitting">arrow_forward</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 4 — Review & Submit                                              -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div class="step-card" *ngIf="currentStep === 4">
+    <div class="step-header">
+      <div class="step-icon-wrap success">
+        <span class="material-symbols-outlined">fact_check</span>
+      </div>
+      <div>
+        <h2 class="step-title">Review & Submit</h2>
+        <p class="step-sub">Confirm everything looks correct before submitting</p>
+      </div>
+    </div>
+
+    <div class="step-body">
+
+      <!-- Summary sections -->
+      <div class="review-section">
+        <div class="rs-header">
+          <span class="material-symbols-outlined">crisis_alert</span>
+          Incident Details
+          <button class="rs-edit" (click)="goToStep(1)">
+            <span class="material-symbols-outlined">edit</span> Edit
+          </button>
+        </div>
+        <div class="rs-rows">
+          <div class="rs-row">
+            <span class="rs-label">Policy</span>
+            <span class="rs-val">{{ selectedPolicy?.policyType }} Insurance — {{ step1Form.value.policyId?.substring(0,8)?.toUpperCase() }}</span>
+          </div>
+          <div class="rs-row">
+            <span class="rs-label">Incident Date</span>
+            <span class="rs-val">{{ step1Form.value.incidentDate | date:'MMM d, y' }}</span>
+          </div>
+          <div class="rs-row">
+            <span class="rs-label">Incident Type</span>
+            <span class="rs-val">{{ step1Form.value.incidentType }}</span>
+          </div>
+          <div class="rs-row">
+            <span class="rs-label">Description</span>
+            <span class="rs-val desc">{{ step1Form.value.description }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="review-section">
+        <div class="rs-header">
+          <span class="material-symbols-outlined">receipt_long</span>
+          Claim Details
+          <button class="rs-edit" (click)="goToStep(2)">
+            <span class="material-symbols-outlined">edit</span> Edit
+          </button>
+        </div>
+        <div class="rs-rows">
+          <div class="rs-row">
+            <span class="rs-label">Claim Amount</span>
+            <span class="rs-val highlight">₹{{ step2Form.value.claimAmount | number:'1.0-0' }}</span>
+          </div>
+          <div class="rs-row" *ngIf="policyType === 'Car' && step2Form.value.damageDesc">
+            <span class="rs-label">Damage</span>
+            <span class="rs-val">{{ step2Form.value.damageDesc }}</span>
+          </div>
+          <div class="rs-row" *ngIf="policyType === 'Car'">
+            <span class="rs-label">Police Report</span>
+            <span class="rs-val">{{ step2Form.value.hasPoliceReport ? 'Yes' : 'No' }}</span>
+          </div>
+          <div class="rs-row" *ngIf="policyType === 'Health' && step2Form.value.hospitalName">
+            <span class="rs-label">Hospital</span>
+            <span class="rs-val">{{ step2Form.value.hospitalName }}</span>
+          </div>
+          <div class="rs-row" *ngIf="policyType === 'Home' && step2Form.value.damageType">
+            <span class="rs-label">Damage Type</span>
+            <span class="rs-val">{{ step2Form.value.damageType }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="review-section">
+        <div class="rs-header">
+          <span class="material-symbols-outlined">upload_file</span>
+          Documents
+        </div>
+        <div class="rs-rows" *ngIf="uploadedFiles.length > 0">
+          <div class="rs-row" *ngFor="let f of uploadedFiles">
+            <span class="rs-label">
+              <span class="material-symbols-outlined" style="font-size:.9rem">{{ getFileIcon(f.type) }}</span>
+              {{ f.name }}
+            </span>
+            <span class="rs-val" [ngClass]="f.done ? 'val-success' : f.error ? 'val-error' : 'val-muted'">
+              {{ f.done ? 'Uploaded ✓' : f.error ? 'Failed' : 'Pending' }}
+            </span>
+          </div>
+        </div>
+        <!-- Warning when no documents uploaded successfully -->
+        <div class="doc-warning" *ngIf="!hasSuccessfulUploads">
+          <span class="material-symbols-outlined">warning</span>
+          <div>
+            <p class="dw-title">No documents uploaded</p>
+            <p class="dw-sub">
+              At least one document is required to submit.
+              <button class="dw-link" (click)="prevStep(); prevStep()">Go back to upload</button>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- What happens next -->
+      <div class="next-steps-card">
+        <p class="ns-title">
+          <span class="material-symbols-outlined">info</span>
+          What happens next?
+        </p>
+        <div class="ns-steps">
+          <div class="ns-step">
+            <div class="ns-num">1</div>
+            <div>
+              <p class="ns-label">Claim Submitted</p>
+              <p class="ns-sub">Your claim enters our review queue immediately</p>
+            </div>
+          </div>
+          <div class="ns-step">
+            <div class="ns-num">2</div>
+            <div>
+              <p class="ns-label">Under Review</p>
+              <p class="ns-sub">Our team verifies documents and assesses the claim (2–5 business days)</p>
+            </div>
+          </div>
+          <div class="ns-step">
+            <div class="ns-num">3</div>
+            <div>
+              <p class="ns-label">Decision</p>
+              <p class="ns-sub">You'll be notified of approval or rejection with full reasoning</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div class="submit-error" *ngIf="submitError">
+        <span class="material-symbols-outlined">error_outline</span>
+        {{ submitError }}
+      </div>
+
+    </div>
+
+    <div class="step-actions">
+      <button class="btn-ghost" (click)="saveDraftAndExit()">Save as Draft</button>
+      <button class="btn-submit-final" (click)="finalSubmit()" [disabled]="submitting">
+        <span class="spinner-sm" *ngIf="submitting"></span>
+        <span class="material-symbols-outlined" *ngIf="!submitting">send</span>
+        <span>{{ submitting ? 'Submitting...' : 'Submit Claim' }}</span>
+      </button>
+    </div>
+  </div>
+
+</div>

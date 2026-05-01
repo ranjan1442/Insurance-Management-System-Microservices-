@@ -1,0 +1,165 @@
+<div class="page">
+
+  <div class="back-link">
+    <a routerLink="/admin/users">
+      <span class="material-symbols-outlined">arrow_back</span>
+      Back to Customers
+    </a>
+  </div>
+
+  <div *ngIf="isLoading" class="skeleton-wrap">
+    <div class="skeleton-header"></div>
+    <div class="skeleton-card"></div>
+  </div>
+  <div *ngIf="errorMessage" class="error-msg">{{ errorMessage }}</div>
+
+  <ng-container *ngIf="user && !isLoading">
+
+    <div class="profile-header">
+      <div class="avatar-lg">{{ user.name?.charAt(0)?.toUpperCase() }}</div>
+      <div>
+        <h2 class="user-name">{{ user.name }}</h2>
+        <p class="user-email">{{ user.email }}</p>
+        <span class="badge" [class.active]="user.isActive" [class.inactive]="!user.isActive">
+          {{ user.isActive ? 'Active' : 'Inactive' }}
+        </span>
+      </div>
+      <div class="header-actions">
+        <button class="action-btn"
+          [class.deactivate]="user.isActive"
+          [class.activate]="!user.isActive"
+          [disabled]="actionLoading"
+          (click)="toggleStatus()">
+          <span class="material-symbols-outlined">{{ user.isActive ? 'block' : 'check_circle' }}</span>
+          {{ actionLoading ? 'Processing...' : (user.isActive ? 'Deactivate' : 'Activate') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab" [class.active]="activeTab === 'profile'" (click)="activeTab = 'profile'">
+        <span class="material-symbols-outlined">person</span> Profile
+      </button>
+      <button class="tab" [class.active]="activeTab === 'policies'" (click)="activeTab = 'policies'">
+        <span class="material-symbols-outlined">description</span> Policies
+        <span class="tab-count">{{ policies.length }}</span>
+      </button>
+      <button class="tab" [class.active]="activeTab === 'claims'" (click)="activeTab = 'claims'">
+        <span class="material-symbols-outlined">analytics</span> Claims
+        <span class="tab-count">{{ claims.length }}</span>
+      </button>
+    </div>
+
+    <!-- Profile tab -->
+    <div class="card" *ngIf="activeTab === 'profile'">
+      <div class="card-header">
+        <span class="material-symbols-outlined">person</span>
+        Profile Information
+      </div>
+      <div class="card-body">
+        <div class="detail-row">
+          <span class="detail-label">Full Name</span>
+          <span class="detail-value">{{ user.name }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Email Address</span>
+          <span class="detail-value">{{ user.email }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Phone Number</span>
+          <span class="detail-value">{{ user.phoneNo || '—' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Account Status</span>
+          <span class="badge" [class.active]="user.isActive" [class.inactive]="!user.isActive">
+            {{ user.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Member Since</span>
+          <span class="detail-value">{{ user.createdAt | date:'dd MMMM yyyy' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Policies tab -->
+    <div *ngIf="activeTab === 'policies'">
+      <div *ngIf="policiesLoading" class="loading">
+        <span class="material-symbols-outlined spin">progress_activity</span> Loading policies...
+      </div>
+      <div class="card" *ngIf="!policiesLoading">
+        <div class="card-header">
+          <span class="material-symbols-outlined">description</span>
+          Policies ({{ policies.length }})
+        </div>
+        <div class="table-wrap">
+          <table *ngIf="policies.length > 0">
+            <thead>
+              <tr>
+                <th>Policy ID</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Total Premium</th>
+                <th>Paid</th>
+                <th>Created</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of policies">
+                <td class="mono">{{ p.policyId | slice:0:8 }}...</td>
+                <td>{{ p.policyType }}</td>
+                <td><span class="badge" [class]="getStatusClass(p.status)">{{ p.status }}</span></td>
+                <td>{{ p.totalPremium | currency:'INR':'symbol':'1.0-0' }}</td>
+                <td class="green">{{ p.paidAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                <td class="text-muted">{{ p.createdAt | date:'dd MMM yyyy' }}</td>
+                <td><a class="view-link" [routerLink]="['/admin/policies', p.policyId]">View</a></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="empty" *ngIf="policies.length === 0">No policies found for this user.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Claims tab -->
+    <div *ngIf="activeTab === 'claims'">
+      <div *ngIf="claimsLoading" class="loading">
+        <span class="material-symbols-outlined spin">progress_activity</span> Loading claims...
+      </div>
+      <div class="card" *ngIf="!claimsLoading">
+        <div class="card-header">
+          <span class="material-symbols-outlined">analytics</span>
+          Claims ({{ claims.length }})
+        </div>
+        <div class="table-wrap">
+          <table *ngIf="claims.length > 0">
+            <thead>
+              <tr>
+                <th>Claim ID</th>
+                <th>Amount</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of claims">
+                <td class="mono">{{ c.claimId | slice:0:8 }}...</td>
+                <td>{{ c.claimAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                <td class="text-muted">{{ c.reason }}</td>
+                <td><span class="badge" [class]="getClaimStatusClass(c.status)">{{ c.status }}</span></td>
+                <td class="text-muted">{{ c.createdAt | date:'dd MMM yyyy' }}</td>
+                <td><a class="view-link" [routerLink]="['/admin/claims', c.claimId]">View</a></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="empty" *ngIf="claims.length === 0">No claims found for this user.</p>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

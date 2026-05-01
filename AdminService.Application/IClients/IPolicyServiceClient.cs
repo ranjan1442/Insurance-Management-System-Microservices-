@@ -8,5 +8,6 @@ namespace AdminService.Application.IClients
 		Task<AdminPolicyDetailDTO> GetPolicyByIdAsync(Guid policyId);
 		Task<PolicyStatsDTO> GetPolicyStatsAsync();
 		Task<PolicyCancelResponseDTO> CancelPolicyAsync(Guid policyId);
+		Task<PolicyStatusResponseDTO> UpdatePolicyStatusAsync(Guid policyId, string status);
 	}
 }

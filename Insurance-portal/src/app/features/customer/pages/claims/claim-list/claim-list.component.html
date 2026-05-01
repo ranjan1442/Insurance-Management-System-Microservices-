@@ -1,0 +1,122 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Claims</h1>
+      <p class="page-sub">Track and manage all your insurance claims</p>
+    </div>
+    <a routerLink="/customer/claims/new" class="btn-primary">
+      <span class="material-symbols-outlined">add</span>
+      File a Claim
+    </a>
+  </div>
+
+  <!-- ── Stats bar ────────────────────────────────────────────────────────── -->
+  <div class="stats-bar" *ngIf="!isLoading && !errorMessage">
+    <div class="stat-item">
+      <span class="stat-val">{{ totalCount }}</span>
+      <span class="stat-label">Total</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <span class="stat-val warn">{{ draftCount }}</span>
+      <span class="stat-label">Draft</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <span class="stat-val info">{{ pendingCount }}</span>
+      <span class="stat-label">In Review</span>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <span class="stat-val success">{{ approvedCount }}</span>
+      <span class="stat-label">Approved</span>
+    </div>
+  </div>
+
+  <!-- ── Filter bar ───────────────────────────────────────────────────────── -->
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input type="text" placeholder="Search by claim ID or reason..."
+             [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()" class="search-input" />
+    </div>
+    <select [(ngModel)]="selectedStatus" (ngModelChange)="onFilterChange()" class="filter-select">
+      <option value="">All Statuses</option>
+      <option *ngFor="let s of statusOptions.slice(1)" [value]="s">{{ getStatusLabel(s) }}</option>
+    </select>
+  </div>
+
+  <!-- ── Loading ──────────────────────────────────────────────────────────── -->
+  <div class="claims-list" *ngIf="isLoading">
+    <div class="skeleton-row" *ngFor="let i of [1,2,3]">
+      <div class="sk-line w-24"></div>
+      <div class="sk-line w-48"></div>
+      <div class="sk-line w-20"></div>
+      <div class="sk-line w-16"></div>
+    </div>
+  </div>
+
+  <!-- ── Error ────────────────────────────────────────────────────────────── -->
+  <div class="empty-state" *ngIf="!isLoading && errorMessage">
+    <span class="material-symbols-outlined">error_outline</span>
+    <h3>Something went wrong</h3>
+    <p>{{ errorMessage }}</p>
+    <button class="btn-primary" (click)="load()">Retry</button>
+  </div>
+
+  <!-- ── Empty ────────────────────────────────────────────────────────────── -->
+  <div class="empty-state" *ngIf="!isLoading && !errorMessage && filtered.length === 0">
+    <span class="material-symbols-outlined empty-icon">assignment_late</span>
+    <h3>{{ allClaims.length === 0 ? 'No claims yet' : 'No claims match your filters' }}</h3>
+    <p *ngIf="allClaims.length === 0">File a claim against one of your active policies to get started.</p>
+    <a routerLink="/customer/claims/new" class="btn-primary" *ngIf="allClaims.length === 0">
+      File your first claim
+    </a>
+    <button class="btn-outline" *ngIf="allClaims.length > 0"
+            (click)="searchTerm=''; selectedStatus=''; onFilterChange()">
+      Clear filters
+    </button>
+  </div>
+
+  <!-- ── Claims list ──────────────────────────────────────────────────────── -->
+  <div class="claims-list" *ngIf="!isLoading && !errorMessage && filtered.length > 0">
+    <a class="claim-row" *ngFor="let c of filtered"
+       [routerLink]="['/customer/claims', c.claimId]">
+
+      <!-- Status icon -->
+      <div class="row-icon" [ngClass]="'icon-' + c.status.toLowerCase()">
+        <span class="material-symbols-outlined">{{ getStatusIcon(c.status) }}</span>
+      </div>
+
+      <!-- Main info -->
+      <div class="row-main">
+        <div class="row-top">
+          <span class="claim-id">{{ shortId(c.claimId) }}</span>
+          <span class="badge" [ngClass]="getStatusClass(c.status)">
+            {{ getStatusLabel(c.status) }}
+          </span>
+        </div>
+        <p class="claim-reason">{{ c.reason }}</p>
+        <p class="claim-meta">
+          Filed {{ c.createdAt | date:'MMM d, y' }}
+          <ng-container *ngIf="c.submittedAt">
+            · Submitted {{ c.submittedAt | date:'MMM d, y' }}
+          </ng-container>
+        </p>
+      </div>
+
+      <!-- Amount -->
+      <div class="row-amount">
+        <span class="amount-val">{{ c.claimAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+        <span class="amount-label">Claim Amount</span>
+      </div>
+
+      <!-- Chevron -->
+      <span class="material-symbols-outlined row-chevron">chevron_right</span>
+
+    </a>
+  </div>
+
+</div>

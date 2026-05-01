@@ -72,13 +72,55 @@ namespace AuthService.Api.Controllers
 			return Ok(ApiResponse<ProfileDTO>.SuccessResponse(result, "Profile fetched successfully."));
 		}
 
+		// PATCH /api/user/profile
+		[HttpPatch("profile")]
+		[Authorize]
+		public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileDTO dto)
+		{
+			var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+			if (userId == null) return Unauthorized();
+			await _userService.UpdateProfileAsync(userId, dto);
+			var updated = await _userService.ViewProfileAsync(userId);
+			return Ok(ApiResponse<ProfileDTO>.SuccessResponse(updated, "Profile updated successfully."));
+		}
+
 		// GET /api/user/users
 		[HttpGet("users")]
 		[Authorize(Roles = "Admin")]
 		public async Task<IActionResult> GetAllUsers()
 		{
 			var result = await _userService.GetAllUsersAsync();
-			return Ok(ApiResponse<IList<ProfileDTO>>.SuccessResponse(result, "Users fetched successfully."));
+			return Ok(ApiResponse<IList<AdminUserProfileDTO>>.SuccessResponse(result, "Users fetched successfully."));
+		}
+
+		// GET /api/user/users/{id} — internal, called by AdminService only
+		[HttpGet("users/{id}")]
+		[Authorize(Roles = "Admin")]
+		[ApiExplorerSettings(IgnoreApi = true)]
+		public async Task<IActionResult> GetUserById(Guid id)
+		{
+			var result = await _userService.GetUserByIdAsync(id);
+			return Ok(ApiResponse<AdminUserProfileDTO>.SuccessResponse(result, "User fetched successfully."));
+		}
+
+		// PATCH /api/user/users/{id}/deactivate — internal, called by AdminService only
+		[HttpPatch("users/{id}/deactivate")]
+		[Authorize(Roles = "Admin")]
+		[ApiExplorerSettings(IgnoreApi = true)]
+		public async Task<IActionResult> DeactivateUser(Guid id)
+		{
+			await _userService.SetUserActiveStatusAsync(id, false);
+			return Ok(ApiResponse<string>.SuccessResponse("User deactivated successfully."));
+		}
+
+		// PATCH /api/user/users/{id}/activate — internal, called by AdminService only
+		[HttpPatch("users/{id}/activate")]
+		[Authorize(Roles = "Admin")]
+		[ApiExplorerSettings(IgnoreApi = true)]
+		public async Task<IActionResult> ActivateUser(Guid id)
+		{
+			await _userService.SetUserActiveStatusAsync(id, true);
+			return Ok(ApiResponse<string>.SuccessResponse("User activated successfully."));
 		}
 
 		// POST /api/user/change-password

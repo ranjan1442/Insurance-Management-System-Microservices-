@@ -1,0 +1,229 @@
+$surface: #1f1f28;
+$surface-high: #2a2933;
+$border: rgba(70, 69, 85, 0.3);
+$text-primary: #f1f5f9;
+$text-muted: #64748b;
+$indigo: #818cf8;
+$green: #4ade80;
+$red: #f87171;
+
+.page { padding: 2rem; max-width: 1100px; margin: 0 auto; }
+
+.back-link {
+  margin-bottom: 1.5rem;
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    color: $text-muted;
+    text-decoration: none;
+    &:hover { color: $text-primary; }
+    .material-symbols-outlined { font-size: 18px; }
+  }
+}
+
+.loading { display: flex; align-items: center; gap: 0.5rem; color: $text-muted; font-size: 0.9rem; }
+.spin { animation: spin 1s linear infinite; font-size: 20px; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.error-msg { color: $red; font-size: 0.875rem; }
+
+.policy-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2rem;
+
+  .policy-id { font-size: 0.75rem; color: $text-muted; font-family: monospace; margin-bottom: 0.4rem; }
+  .header-row { display: flex; align-items: center; gap: 1rem; }
+  .policy-type { font-size: 1.5rem; font-weight: 700; color: $text-primary; }
+}
+
+.badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  &.active    { background: rgba(74,222,128,0.12); color: $green; }
+  &.draft     { background: rgba(129,140,248,0.12); color: $indigo; }
+  &.expired   { background: rgba(100,116,139,0.12); color: $text-muted; }
+  &.cancelled { background: rgba(248,113,113,0.12); color: $red; }
+  &.pendingpayment { background: rgba(251,191,36,0.12); color: #fbbf24; }
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  @media (max-width: 768px) { grid-template-columns: 1fr; }
+  .full-width { grid-column: 1 / -1; }
+}
+
+.card {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 12px;
+  overflow: hidden;
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid $border;
+    background: $surface-high;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $text-primary;
+    .material-symbols-outlined { font-size: 18px; color: $text-muted; }
+  }
+
+  .card-body { padding: 0.5rem 0; }
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.8rem 1.5rem;
+  border-bottom: 1px solid rgba(70, 69, 85, 0.15);
+  &:last-child { border-bottom: none; }
+
+  .detail-label { font-size: 0.8rem; color: $text-muted; font-weight: 500; }
+  .detail-value { font-size: 0.875rem; color: $text-primary; font-weight: 500; }
+  .mono { font-family: monospace; font-size: 0.78rem; }
+  .green { color: $green; }
+  .red { color: $red; }
+}
+
+.detail-grid-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+
+.progress-section {
+  padding: 1rem 1.5rem;
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: $text-muted;
+    margin-bottom: 0.5rem;
+  }
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+
+  .progress-fill {
+    height: 100%;
+    background: $green;
+    border-radius: 999px;
+    transition: width 0.5s ease;
+  }
+}
+
+// Status management
+.status-body {
+  padding: 1.5rem !important;
+}
+
+.status-control {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+
+  .status-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+
+    label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: $text-muted;
+    }
+
+    select {
+      background: #0f1117;
+      border: 1px solid $border;
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.875rem;
+      color: $text-primary;
+      outline: none;
+      font-family: 'Manrope', sans-serif;
+      min-width: 200px;
+      cursor: pointer;
+      &:focus { border-color: $indigo; }
+    }
+  }
+}
+
+.update-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  background: rgba(129,140,248,0.12);
+  color: $indigo;
+  border: 1px solid rgba(129,140,248,0.2);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+  transition: all 0.15s;
+  .material-symbols-outlined { font-size: 18px; }
+  &:hover:not(:disabled) { background: rgba(129,140,248,0.2); }
+  &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+.action-msg {
+  font-size: 0.82rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  &.success { background: rgba(74,222,128,0.1); color: $green; }
+  &.error   { background: rgba(248,113,113,0.1); color: $red; }
+}
+
+.status-hint {
+  font-size: 0.8rem;
+  color: $text-muted;
+  strong { color: $text-primary; }
+}
+
+.skeleton-wrap { display: flex; flex-direction: column; gap: 1rem; }
+.skeleton-header {
+  height: 70px;
+  background: linear-gradient(90deg, #1f1f28 25%, #2a2933 50%, #1f1f28 75%);
+  background-size: 200% 100%;
+  border-radius: 12px;
+  animation: shimmer 1.5s infinite;
+}
+.skeleton-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.skeleton-card {
+  height: 220px;
+  background: linear-gradient(90deg, #1f1f28 25%, #2a2933 50%, #1f1f28 75%);
+  background-size: 200% 100%;
+  border-radius: 12px;
+  animation: shimmer 1.5s infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

@@ -20,7 +20,13 @@ namespace ClaimService.Api
 
 			// Add DbContext
 			builder.Services.AddDbContext<ClaimDbContext>(options =>
-				options.UseSqlServer(builder.Configuration.GetConnectionString("ClaimDbConnection")));
+				options.UseSqlServer(
+					builder.Configuration.GetConnectionString("ClaimDbConnection"),
+					sqlOptions => sqlOptions.EnableRetryOnFailure(
+						maxRetryCount: 5,
+						maxRetryDelay: TimeSpan.FromSeconds(10),
+						errorNumbersToAdd: null)
+				));
 
 			// Add Repository
 			builder.Services.AddScoped<IClaimRepository, ClaimRepository>();

@@ -11,8 +11,6 @@ namespace AuthService.Infrastructure.Identity
 		public bool IsActive { get; set; } = true;
 		public string? FullName { get; set; }
 		public string? ProfilePhotoUrl { get; set; }
-		public string? RefreshToken { get; set; }
-		public DateTime? RefreshTokenExpiry { get; set; }
 
 		public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 	}

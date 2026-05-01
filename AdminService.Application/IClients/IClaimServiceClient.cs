@@ -12,6 +12,7 @@ namespace AdminService.Application.IClients
 		Task<AdminClaimDetailDTO> GetClaimByIdAsync(Guid claimId);
 		Task<List<AdminClaimDocumentDTO>> GetDocumentsByClaimIdAsync(Guid claimId);
 		Task<(Stream Stream, string FileName, string ContentType)> DownloadDocumentsAsync(Guid claimId);
+		Task<(Stream Stream, string FileName, string ContentType)> ViewDocumentAsync(Guid claimId, Guid documentId);
 		Task<ClaimStatsDTO> GetClaimStatsAsync();
 		Task<ClaimActionResponseDTO> StartReviewAsync(Guid claimId, string adminId);
 		Task<ClaimActionResponseDTO> ApproveClaimAsync(Guid claimId, string adminId);

@@ -17,14 +17,23 @@ namespace PolicyService.Api.Controllers
 
         [HttpPost("health")]
         public IActionResult CalculateHealthPremium([FromBody] HealthPremiumDTO dto)
-            => Ok(_premiumService.CalculateHealthPremium(dto));
+        {
+            try { return Ok(_premiumService.CalculateHealthPremium(dto)); }
+            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+        }
 
         [HttpPost("car")]
         public IActionResult CalculateCarPremium([FromBody] CarPremiumDTO dto)
-            => Ok(_premiumService.CalculateCarPremium(dto));
+        {
+            try { return Ok(_premiumService.CalculateCarPremium(dto)); }
+            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+        }
 
         [HttpPost("home")]
         public IActionResult CalculateHomePremium([FromBody] HomePremiumDTO dto)
-            => Ok(_premiumService.CalculateHomePremium(dto));
+        {
+            try { return Ok(_premiumService.CalculateHomePremium(dto)); }
+            catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
+        }
     }
 }

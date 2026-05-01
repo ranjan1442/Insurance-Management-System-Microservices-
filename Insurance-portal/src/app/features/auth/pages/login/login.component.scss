@@ -1,0 +1,142 @@
+$bg:          #0d0f14;
+$surface:     #1a1d24;
+$border:      #2a2d36;
+$primary:     #5b4ef8;
+$primary-dim: #c4c0ff;
+$text:        #e2e2eb;
+$text-muted:  #64748b;
+$danger:      #f87171;
+$radius:      12px;
+
+.auth-page {
+  min-height: 100vh;
+  background: $bg;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  font-family: 'Inter', sans-serif;
+  color: $text;
+}
+
+.auth-brand { margin-bottom: 1.75rem; }
+
+.brand-link {
+  display: flex; align-items: center; gap: .6rem; text-decoration: none;
+}
+
+.brand-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: linear-gradient(135deg, $primary, #7c3aed);
+  display: flex; align-items: center; justify-content: center;
+}
+
+.brand-name { font-size: 1.1rem; font-weight: 800; color: $text; }
+
+.auth-card {
+  width: 100%; max-width: 440px;
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: $radius;
+  padding: 2.25rem 2.5rem;
+  display: flex; flex-direction: column; gap: 1.5rem;
+}
+
+.auth-header { text-align: center; }
+.auth-title { font-size: 1.5rem; font-weight: 800; color: $text; margin-bottom: .35rem; }
+.auth-sub   { font-size: .82rem; color: $text-muted; }
+
+.error-banner {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .75rem 1rem;
+  background: rgba(248,113,113,.08); border: 1px solid rgba(248,113,113,.2);
+  border-radius: 8px; font-size: .82rem; color: $danger;
+  .material-symbols-outlined { font-size: 1.1rem; flex-shrink: 0; }
+}
+
+.auth-form { display: flex; flex-direction: column; gap: 1.1rem; }
+
+.field { display: flex; flex-direction: column; gap: .35rem; }
+
+.label-row {
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.field-label { font-size: .8rem; font-weight: 600; color: $text; }
+.req { color: $danger; }
+
+.forgot-link {
+  font-size: .78rem; color: $primary-dim; text-decoration: none; font-weight: 500;
+  &:hover { text-decoration: underline; }
+}
+
+.field-input {
+  background: $bg; border: 1px solid $border; border-radius: 8px;
+  padding: .7rem .95rem; font-size: .875rem; color: $text;
+  outline: none; font-family: 'Inter', sans-serif; width: 100%;
+  transition: border-color .15s, box-shadow .15s;
+  &:focus { border-color: $primary; box-shadow: 0 0 0 3px rgba(91,78,248,.15); }
+  &::placeholder { color: $text-muted; }
+  &:-webkit-autofill,
+  &:-webkit-autofill:hover,
+  &:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px $bg inset;
+    -webkit-text-fill-color: $text;
+    caret-color: $text;
+  }
+}
+
+.field-err { font-size: .72rem; color: $danger; }
+
+.input-wrap { position: relative; }
+.input-wrap .field-input { padding-right: 2.75rem; }
+
+.toggle-pw {
+  position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
+  background: transparent; border: none; color: $text-muted;
+  cursor: pointer; display: flex; align-items: center;
+  transition: color .15s;
+  &:hover { color: $text; }
+  .material-symbols-outlined { font-size: 1.1rem; }
+}
+
+.btn-submit {
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  width: 100%; padding: .85rem;
+  background: linear-gradient(135deg, $primary, #7c3aed);
+  color: white; border: none; border-radius: 10px;
+  font-size: .95rem; font-weight: 700; cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  box-shadow: 0 4px 16px rgba(91,78,248,.35);
+  transition: filter .15s;
+  &:hover:not(:disabled) { filter: brightness(1.1); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+  .material-symbols-outlined { font-size: 1.1rem; }
+}
+
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: white; border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+
+.auth-footer {
+  text-align: center; font-size: .82rem; color: $text-muted;
+}
+
+.auth-link {
+  color: $primary-dim; font-weight: 600; text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal; font-style: normal; font-size: 1.25rem;
+  line-height: 1; letter-spacing: normal; text-transform: none;
+  display: inline-block; white-space: nowrap; word-wrap: normal;
+  direction: ltr; -webkit-font-smoothing: antialiased;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

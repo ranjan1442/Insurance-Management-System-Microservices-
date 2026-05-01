@@ -1,0 +1,108 @@
+<div class="auth-page">
+
+  <div class="auth-brand">
+    <a routerLink="/" class="brand-link">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="white" width="18" height="18">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+        </svg>
+      </div>
+      <span class="brand-name">Nexusure</span>
+    </a>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1 class="auth-title">Create your account</h1>
+      <p class="auth-sub">Join millions of customers protected by Nexusure</p>
+    </div>
+
+    <div class="error-banner" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error_outline</span>
+      {{ errorMessage }}
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Full Name <span class="req">*</span></label>
+          <input type="text" formControlName="fullName" class="field-input"
+                 placeholder="e.g. Rahul Sharma" />
+          <span class="field-err" *ngIf="f['fullName'].touched && f['fullName'].invalid">
+            Enter your full name (min 2 chars)
+          </span>
+        </div>
+        <div class="field">
+          <label class="field-label">Username <span class="req">*</span></label>
+          <input type="text" formControlName="userName" class="field-input"
+                 placeholder="e.g. rahul_sharma" />
+          <span class="field-err" *ngIf="f['userName'].touched && f['userName'].invalid">
+            Username must be at least 3 characters
+          </span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Email Address <span class="req">*</span></label>
+        <input type="email" formControlName="email" class="field-input"
+               placeholder="you@example.com" />
+        <span class="field-err" *ngIf="f['email'].touched && f['email'].invalid">
+          Enter a valid email address
+        </span>
+      </div>
+
+      <div class="field">
+        <label class="field-label">Phone Number</label>
+        <input type="tel" formControlName="phoneNumber" class="field-input"
+               placeholder="+91 98765 43210" />
+        <span class="field-hint">Optional</span>
+        <span class="field-err" *ngIf="f['phoneNumber'].touched && f['phoneNumber'].errors?.['pattern']">
+          Enter a valid phone number
+        </span>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <input [type]="showPassword ? 'text' : 'password'" formControlName="password"
+                   class="field-input" placeholder="Min 8 characters" />
+            <button type="button" class="toggle-pw" (click)="showPassword = !showPassword">
+              <span class="material-symbols-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
+          <span class="field-err" *ngIf="f['password'].touched && f['password'].invalid">
+            Password must be at least 8 characters
+          </span>
+        </div>
+        <div class="field">
+          <label class="field-label">Confirm Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <input [type]="showConfirm ? 'text' : 'password'" formControlName="confirm"
+                   class="field-input" placeholder="Repeat password" />
+            <button type="button" class="toggle-pw" (click)="showConfirm = !showConfirm">
+              <span class="material-symbols-outlined">{{ showConfirm ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
+          <span class="field-err" *ngIf="f['confirm'].touched && form.errors?.['mismatch']">
+            Passwords do not match
+          </span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" [disabled]="isLoading">
+        <span class="spinner" *ngIf="isLoading"></span>
+        <span class="material-symbols-outlined" *ngIf="!isLoading">person_add</span>
+        {{ isLoading ? 'Creating account...' : 'Create Account' }}
+      </button>
+
+    </form>
+
+    <p class="auth-footer">
+      Already have an account?
+      <a routerLink="/login" class="auth-link">Sign In</a>
+    </p>
+  </div>
+
+</div>

@@ -1,0 +1,146 @@
+<div class="page">
+
+  <!-- Loading -->
+  <ng-container *ngIf="isLoading">
+    <div class="skeleton-hero"></div>
+    <div class="skeleton-card"></div>
+  </ng-container>
+
+  <ng-container *ngIf="!isLoading && profile">
+
+    <!-- Hero -->
+    <div class="hero-card">
+      <div class="avatar-wrap">
+        <div class="avatar">{{ initials }}</div>
+      </div>
+      <div class="hero-info">
+        <h1 class="hero-name">{{ profile.Name || 'No name set' }}</h1>
+        <p class="hero-email">{{ profile.Email }}</p>
+        <span class="role-badge">Customer</span>
+      </div>
+      <button class="btn-edit" (click)="enableEdit()" *ngIf="!editMode">
+        <span class="material-symbols-outlined">edit</span>
+        Edit Profile
+      </button>
+    </div>
+
+    <!-- Profile details / edit form -->
+    <div class="detail-card">
+      <div class="card-header">
+        <span class="material-symbols-outlined">person</span>
+        Personal Information
+      </div>
+
+      <!-- View mode -->
+      <div class="info-rows" *ngIf="!editMode">
+        <div class="info-row">
+          <span class="info-label">
+            <span class="material-symbols-outlined">badge</span>
+            Full Name
+          </span>
+          <span class="info-val">{{ profile.Name || '—' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">
+            <span class="material-symbols-outlined">mail</span>
+            Email Address
+          </span>
+          <span class="info-val">{{ profile.Email }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">
+            <span class="material-symbols-outlined">phone</span>
+            Phone Number
+          </span>
+          <span class="info-val">{{ profile.PhoneNo || '—' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">
+            <span class="material-symbols-outlined">shield</span>
+            Role
+          </span>
+          <span class="info-val"><span class="role-chip">Customer</span></span>
+        </div>
+      </div>
+
+      <!-- Edit mode -->
+      <form class="edit-form" [formGroup]="form" *ngIf="editMode" (ngSubmit)="save()">
+        <div class="field">
+          <label class="field-label">Full Name <span class="req">*</span></label>
+          <input type="text" formControlName="fullName" class="field-input"
+                 placeholder="Enter your full name" />
+          <span class="field-err" *ngIf="f['fullName'].touched && f['fullName'].errors?.['required']">
+            Full name is required
+          </span>
+          <span class="field-err" *ngIf="f['fullName'].touched && f['fullName'].errors?.['minlength']">
+            At least 2 characters
+          </span>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Phone Number</label>
+          <input type="tel" formControlName="phoneNumber" class="field-input"
+                 placeholder="e.g. +91 98765 43210" />
+          <span class="field-hint">Optional — used for claim notifications</span>
+          <span class="field-err" *ngIf="f['phoneNumber'].touched && f['phoneNumber'].errors?.['pattern']">
+            Enter a valid phone number
+          </span>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Email Address</label>
+          <input type="email" class="field-input field-disabled" [value]="profile.Email" disabled />
+          <span class="field-hint">Email cannot be changed</span>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" (click)="cancelEdit()">Cancel</button>
+          <button type="submit" class="btn-save" [disabled]="saving">
+            <span class="spinner-sm" *ngIf="saving"></span>
+            <span class="material-symbols-outlined" *ngIf="!saving">save</span>
+            {{ saving ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Account actions -->
+    <div class="actions-card">
+      <div class="card-header">
+        <span class="material-symbols-outlined">manage_accounts</span>
+        Account Actions
+      </div>
+      <div class="action-list">
+        <a routerLink="/customer/change-password" class="action-item">
+          <div class="action-icon icon-purple">
+            <span class="material-symbols-outlined">lock_reset</span>
+          </div>
+          <div class="action-text">
+            <p class="action-title">Change Password</p>
+            <p class="action-sub">Update your account password</p>
+          </div>
+          <span class="material-symbols-outlined action-arrow">chevron_right</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Sign out -->
+    <div class="signout-card">
+      <div class="signout-info">
+        <div class="signout-icon">
+          <span class="material-symbols-outlined">logout</span>
+        </div>
+        <div>
+         
+          <p class="signout-sub">You'll be returned to the login screen. Any unsaved changes will be lost.</p>
+        </div>
+      </div>
+      <button class="btn-signout" (click)="signOut()">
+        <span class="material-symbols-outlined">logout</span>
+        Sign Out
+      </button>
+    </div>
+
+  </ng-container>
+
+</div>

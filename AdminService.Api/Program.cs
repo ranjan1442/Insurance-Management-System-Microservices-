@@ -101,6 +101,15 @@ namespace AdminService.Api
 
 			builder.Services.AddAuthorization();
 
+			builder.Services.AddCors(opt =>
+				opt.AddDefaultPolicy(policy =>
+					policy.AllowAnyOrigin()
+					      .AllowAnyMethod()
+					      .AllowAnyHeader()
+					      .WithExposedHeaders("Content-Disposition", "Content-Type")
+				)
+			);
+
 			var app = builder.Build();
 
 			if (app.Environment.IsDevelopment())
@@ -109,6 +118,7 @@ namespace AdminService.Api
 				app.UseSwaggerUI();
 			}
 
+			app.UseCors();
 			app.UseHttpsRedirection();
 			app.UseMiddleware<GlobalExceptionMiddleware>();
 			app.UseAuthentication();

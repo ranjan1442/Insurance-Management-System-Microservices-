@@ -216,6 +216,38 @@ namespace ClaimService.Application.Services
 		}
 
 		/// <summary>
+		/// Delete a document from a Draft claim (customer can only delete from their own claims)
+		/// </summary>
+		public async Task DeleteDocumentAsync(Guid claimId, Guid documentId, Guid userId)
+		{
+			var claim = await _claimRepository.GetClaimByIdAsync(claimId)
+				?? throw new KeyNotFoundException("Claim not found");
+
+			if (claim.UserId != userId)
+				throw new UnauthorizedAccessException("You are not authorized to delete documents from this claim");
+
+			if (claim.Status != ClaimStatus.Draft)
+				throw new InvalidOperationException("Documents can only be deleted while the claim is in Draft status");
+
+			var document = await _claimRepository.GetDocumentByIdAsync(documentId)
+				?? throw new KeyNotFoundException("Document not found");
+
+			if (document.ClaimId != claimId)
+				throw new InvalidOperationException("Document does not belong to this claim");
+
+			// Delete the physical file from disk
+			if (File.Exists(document.FilePath))
+			{
+				try { File.Delete(document.FilePath); }
+				catch { /* Log but don't fail — DB record removal is more important */ }
+			}
+
+			// Remove from database
+			await _claimRepository.DeleteDocumentAsync(document);
+			await _claimRepository.SaveChangesAsync();
+		}
+
+		/// <summary>
 		/// Wizard Step 3: Submit the claim (Draft → Submitted)
 		/// Customer confirms and sends the claim for admin review.
 		/// Requires at least one document to be uploaded.
@@ -313,6 +345,21 @@ namespace ClaimService.Application.Services
 
 
 
+
+		public async Task<(Stream FileStream, string FileName, string ContentType)> DownloadSingleDocumentAsync(Guid documentId, Guid claimId)
+		{
+			var doc = await _claimRepository.GetDocumentByIdAsync(documentId)
+				?? throw new KeyNotFoundException("Document not found");
+
+			if (doc.ClaimId != claimId)
+				throw new UnauthorizedAccessException("Document does not belong to this claim");
+
+			if (!File.Exists(doc.FilePath))
+				throw new FileNotFoundException($"File '{doc.FileName}' not found on server");
+
+			var fileStream = new FileStream(doc.FilePath, FileMode.Open, FileAccess.Read);
+			return (fileStream, doc.FileName, doc.ContentType);
+		}
 
 		public async Task<PagedResultDTO<AdminClaimListDTO>> AdminGetAllClaimsAsync(AdminClaimFilterDTO filter)
 		{

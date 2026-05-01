@@ -30,6 +30,9 @@ namespace AdminService.Application.Services
 		public Task<(Stream Stream, string FileName, string ContentType)> DownloadDocumentsAsync(Guid claimId)
 			=> _claimClient.DownloadDocumentsAsync(claimId);
 
+		public Task<(Stream Stream, string FileName, string ContentType)> ViewDocumentAsync(Guid claimId, Guid documentId)
+			=> _claimClient.ViewDocumentAsync(claimId, documentId);
+
 		public Task<ClaimActionResponseDTO> StartReviewAsync(Guid claimId, string adminId)
 			=> _claimClient.StartReviewAsync(claimId, adminId);
 

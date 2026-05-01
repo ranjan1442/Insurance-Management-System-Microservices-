@@ -1,0 +1,204 @@
+$surface: #1f1f28;
+$surface-high: #2a2933;
+$border: rgba(70, 69, 85, 0.3);
+$text-primary: #f1f5f9;
+$text-muted: #64748b;
+$text-nav: #94a3b8;
+$indigo: #818cf8;
+$blue: #7bd0ff;
+$green: #4ade80;
+$red: #f87171;
+$amber: #fbbf24;
+
+.dashboard {
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+  .page-title { font-size: 1.75rem; font-weight: 700; color: $text-primary; letter-spacing: -0.02em; }
+  .page-sub { font-size: 0.875rem; color: $text-muted; margin-top: 0.25rem; }
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: $text-muted;
+  font-size: 0.9rem;
+
+  .spin { animation: spin 1s linear infinite; font-size: 20px; }
+}
+
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.error-msg { color: $red; font-size: 0.875rem; }
+
+// ── Stat cards ────────────────────────────────────
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+
+  @media (max-width: 1024px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 640px)  { grid-template-columns: 1fr; }
+}
+
+.stat-card {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  .stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    .material-symbols-outlined { font-size: 22px; }
+    &.indigo { background: rgba(129,140,248,0.12); .material-symbols-outlined { color: $indigo; } }
+    &.green  { background: rgba(74,222,128,0.12);  .material-symbols-outlined { color: $green; } }
+    &.amber  { background: rgba(251,191,36,0.12);  .material-symbols-outlined { color: $amber; } }
+    &.blue   { background: rgba(123,208,255,0.12); .material-symbols-outlined { color: $blue; } }
+  }
+
+  .stat-info {
+    .stat-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: $text-muted; margin-bottom: 0.2rem; }
+    .stat-value { font-size: 1.6rem; font-weight: 700; color: $text-primary; line-height: 1; }
+    .stat-sub   { font-size: 0.72rem; color: $text-muted; margin-top: 0.2rem; }
+  }
+}
+
+// ── Two column layout ─────────────────────────────
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+
+  @media (max-width: 768px) { grid-template-columns: 1fr; }
+}
+
+// ── Card ─────────────────────────────────────────
+.card {
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 12px;
+  overflow: hidden;
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid $border;
+    background: $surface-high;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $text-primary;
+
+    .material-symbols-outlined {
+      font-size: 18px;
+      &.red    { color: $red; }
+      &.blue   { color: $blue; }
+      &.indigo { color: $indigo; }
+    }
+  }
+
+  .card-body { padding: 0.5rem 0; }
+}
+
+// ── Attention items ───────────────────────────────
+.attention-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem 1.5rem;
+  border-bottom: 1px solid rgba(70, 69, 85, 0.15);
+  cursor: pointer;
+  transition: background 0.15s;
+  text-decoration: none;
+
+  &:last-child { border-bottom: none; }
+  &:hover { background: rgba(255,255,255,0.03); }
+
+  .attention-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .attention-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      &.amber  { background: $amber; }
+      &.red    { background: $red; }
+      &.indigo { background: $indigo; }
+      &.green  { background: $green; }
+    }
+
+    .attention-title { font-size: 0.875rem; font-weight: 500; color: $text-primary; }
+    .attention-sub   { font-size: 0.75rem; color: $text-muted; margin-top: 0.1rem; }
+  }
+
+  .attention-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    .arrow { font-size: 18px; color: $text-muted; }
+  }
+}
+
+.badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  &.amber  { background: rgba(251,191,36,0.15);  color: $amber; }
+  &.red    { background: rgba(248,113,113,0.15); color: $red; }
+  &.indigo { background: rgba(129,140,248,0.15); color: $indigo; }
+  &.green  { background: rgba(74,222,128,0.15);  color: $green; }
+}
+
+// ── Financial summary ─────────────────────────────
+.finance-item {
+  padding: 0.9rem 1.5rem;
+  border-bottom: 1px solid rgba(70, 69, 85, 0.15);
+  &:last-child { border-bottom: none; }
+
+  .finance-label { font-size: 0.75rem; color: $text-muted; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .finance-value { font-size: 1.1rem; font-weight: 700;
+    &.green  { color: $green; }
+    &.red    { color: $red; }
+    &.indigo { color: $indigo; }
+    &.amber  { color: $amber; }
+  }
+}
+
+.finance-divider { height: 1px; background: $border; margin: 0.25rem 0; }
+
+.progress-bar {
+  width: 100%;
+  height: 4px;
+  background: #1e293b;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 0.5rem;
+
+  .progress-fill {
+    height: 100%;
+    background: $indigo;
+    border-radius: 999px;
+    transition: width 0.5s ease;
+  }
+}

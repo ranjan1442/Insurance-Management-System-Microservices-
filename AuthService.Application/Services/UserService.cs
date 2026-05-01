@@ -157,8 +157,10 @@ namespace AuthService.Application.Services
 		public async Task LogoutAsync(LogOutDTO dto)
 		{
 			var refreshToken = await _userRepository.GetRefreshTokenAsync(dto.RefreshToken);
+
+			// Token not found or already revoked — treat as already logged out, no error
 			if (refreshToken == null || !refreshToken.IsActive)
-				throw new UnauthorizedAccessException("Invalid or already revoked token");
+				return;
 
 			await _userRepository.RevokeRefreshTokenAsync(refreshToken);
 		}
@@ -177,17 +179,60 @@ namespace AuthService.Application.Services
 			};
 		}
 
-
-		// GET ALL USERS
-		public async Task<IList<ProfileDTO>> GetAllUsersAsync()
+		// UPDATE PROFILE
+		public async Task UpdateProfileAsync(string userId, UpdateProfileDTO dto)
 		{
-			var users = await _userRepository.GetAllUsersAsync();
-			return users.Select(u => new ProfileDTO
+			var user = await _userRepository.FindByIdAsync(userId)
+				?? throw new KeyNotFoundException("User not found");
+
+			if (!string.IsNullOrWhiteSpace(dto.FullName))
+				user.FullName = dto.FullName.Trim();
+
+			if (!string.IsNullOrWhiteSpace(dto.PhoneNumber))
+				user.PhoneNumber = dto.PhoneNumber.Trim();
+
+			await _userRepository.UpdateUserAsync(user);
+		}
+
+
+		// GET ALL USERS (customers only) — single JOIN query, no N+1
+		public async Task<IList<AdminUserProfileDTO>> GetAllUsersAsync()
+		{
+			var customers = await _userRepository.GetAllCustomersAsync();
+			return customers.Select(u => new AdminUserProfileDTO
 			{
-				Name = u.FullName,
-				Email = u.Email,
-				PhoneNo = u.PhoneNumber
+				UserId    = u.Id,
+				Name      = u.FullName,
+				Email     = u.Email,
+				PhoneNo   = u.PhoneNumber,
+				IsActive  = u.IsActive,
+				CreatedAt = u.CreatedAt
 			}).ToList();
+		}		// GET USER BY ID
+		public async Task<AdminUserProfileDTO> GetUserByIdAsync(Guid userId)
+		{
+			var user = await _userRepository.FindByIdAsync(userId.ToString())
+				?? throw new KeyNotFoundException("User not found");
+
+			return new AdminUserProfileDTO
+			{
+				UserId = user.Id,
+				Name = user.FullName,
+				Email = user.Email,
+				PhoneNo = user.PhoneNumber,
+				IsActive = user.IsActive,
+				CreatedAt = user.CreatedAt
+			};
+		}
+
+		// ACTIVATE / DEACTIVATE USER
+		public async Task SetUserActiveStatusAsync(Guid userId, bool isActive)
+		{
+			var user = await _userRepository.FindByIdAsync(userId.ToString())
+				?? throw new KeyNotFoundException("User not found");
+
+			user.IsActive = isActive;
+			await _userRepository.UpdateUserAsync(user);
 		}
 
 
@@ -198,10 +243,19 @@ namespace AuthService.Application.Services
 			var user = await _userRepository.FindByIdAsync(userId)
 				?? throw new KeyNotFoundException("User not found");
 
-			await _userRepository.ChangePasswordAsync(userId, currentPassword, newPassword);
+			// Verify current password before allowing change
+			if (!await _userRepository.CheckPasswordAsync(user, currentPassword))
+				throw new UnauthorizedAccessException("Current password is incorrect.");
+
+			var result = await _userRepository.ChangePasswordAsync(userId, currentPassword, newPassword);
+			if (!result)
+				throw new InvalidOperationException("Password change failed. Ensure the new password meets the requirements.");
+
+			// Revoke refresh token so user must log in again with new password
 			var refreshToken = await _userRepository.GetRefreshTokenByUserIdAsync(userId);
 			if (refreshToken != null)
 				await _userRepository.RevokeRefreshTokenAsync(refreshToken);
+
 			return true;
 		}
 

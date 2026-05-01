@@ -1,0 +1,239 @@
+<div class="page">
+
+  <!-- ── Back ──────────────────────────────────────────────────────────────── -->
+  <a routerLink="/customer/claims" class="back-link">
+    <span class="material-symbols-outlined">arrow_back</span>
+    Back to Claims
+  </a>
+
+  <!-- ── Loading ───────────────────────────────────────────────────────────── -->
+  <ng-container *ngIf="isLoading">
+    <div class="skeleton-hero"></div>
+    <div class="detail-grid">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card" style="height:200px"></div>
+    </div>
+  </ng-container>
+
+  <!-- ── Error ─────────────────────────────────────────────────────────────── -->
+  <div class="error-state" *ngIf="!isLoading && errorMessage">
+    <span class="material-symbols-outlined">error_outline</span>
+    <p>{{ errorMessage }}</p>
+    <a routerLink="/customer/claims" class="btn-outline">Back to Claims</a>
+  </div>
+
+  <!-- ── Content ───────────────────────────────────────────────────────────── -->
+  <ng-container *ngIf="!isLoading && claim">
+
+    <!-- ── Hero ──────────────────────────────────────────────────────────── -->
+    <div class="hero-header">
+      <div class="hero-left">
+        <div class="hero-icon">
+          <span class="material-symbols-outlined">assignment_late</span>
+        </div>
+        <div>
+          <div class="hero-meta">
+            <span class="hero-id">{{ shortId(claim.claimId) }}</span>
+            <span class="badge badge-lg" [ngClass]="getStatusClass(claim.status)">
+              {{ getStatusLabel(claim.status) }}
+            </span>
+          </div>
+          <h1 class="hero-reason">{{ claim.reason }}</h1>
+          <p class="hero-sub">Filed {{ claim.createdAt | date:'MMM d, y' }}</p>
+        </div>
+      </div>
+      <div class="hero-amount">
+        <span class="amount-label">Claim Amount</span>
+        <span class="amount-val">{{ claim.claimAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+      </div>
+    </div>
+
+    <!-- ── Status timeline ───────────────────────────────────────────────── -->
+    <div class="timeline-card">
+      <div class="timeline-step" [class.done]="true" [class.active]="claim.status === 'Draft'">
+        <div class="step-dot"></div>
+        <div class="step-body">
+          <span class="step-label">Draft</span>
+          <span class="step-date">{{ claim.createdAt | date:'MMM d, y' }}</span>
+        </div>
+      </div>
+      <div class="timeline-line" [class.done]="claim.status !== 'Draft'"></div>
+
+      <div class="timeline-step" [class.done]="claim.status !== 'Draft'" [class.active]="claim.status === 'Submitted'">
+        <div class="step-dot"></div>
+        <div class="step-body">
+          <span class="step-label">Submitted</span>
+          <span class="step-date">{{ claim.submittedAt ? (claim.submittedAt | date:'MMM d, y') : '—' }}</span>
+        </div>
+      </div>
+      <div class="timeline-line" [class.done]="claim.status === 'UnderReview' || claim.status === 'Approved' || claim.status === 'Rejected' || claim.status === 'Closed'"></div>
+
+      <div class="timeline-step"
+           [class.done]="claim.status === 'Approved' || claim.status === 'Rejected' || claim.status === 'Closed'"
+           [class.active]="claim.status === 'UnderReview'">
+        <div class="step-dot"></div>
+        <div class="step-body">
+          <span class="step-label">Under Review</span>
+          <span class="step-date">{{ claim.updatedAt && claim.status === 'UnderReview' ? (claim.updatedAt | date:'MMM d, y') : '—' }}</span>
+        </div>
+      </div>
+      <div class="timeline-line" [class.done]="claim.status === 'Approved' || claim.status === 'Rejected' || claim.status === 'Closed'"></div>
+
+      <div class="timeline-step"
+           [class.done]="claim.status === 'Approved' || claim.status === 'Closed'"
+           [class.active]="claim.status === 'Approved'"
+           [class.rejected]="claim.status === 'Rejected'">
+        <div class="step-dot"></div>
+        <div class="step-body">
+          <span class="step-label">{{ claim.status === 'Rejected' ? 'Rejected' : 'Approved' }}</span>
+          <span class="step-date">
+            {{ claim.approvedAt ? (claim.approvedAt | date:'MMM d, y') : (claim.rejectedAt ? (claim.rejectedAt | date:'MMM d, y') : '—') }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Rejection reason ───────────────────────────────────────────────── -->
+    <div class="rejection-banner" *ngIf="claim.status === 'Rejected' && claim.rejectionReason">
+      <span class="material-symbols-outlined">cancel</span>
+      <div>
+        <p class="rb-title">Claim Rejected</p>
+        <p class="rb-reason">{{ claim.rejectionReason }}</p>
+      </div>
+    </div>
+
+    <!-- ── Main grid ─────────────────────────────────────────────────────── -->
+    <div class="detail-grid">
+
+      <!-- LEFT: Claim details -->
+      <div class="detail-card">
+        <div class="card-section-title">
+          <span class="material-symbols-outlined">info</span>
+          Claim Details
+        </div>
+        <div class="info-group">
+          <div class="info-row">
+            <span class="info-label"><span class="material-symbols-outlined">tag</span>Claim ID</span>
+            <span class="info-val mono-val">{{ shortId(claim.claimId) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label"><span class="material-symbols-outlined">policy</span>Policy ID</span>
+            <span class="info-val mono-val">{{ claim.policyId.substring(0, 8).toUpperCase() }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label"><span class="material-symbols-outlined">payments</span>Claim Amount</span>
+            <span class="info-val highlight-val">{{ claim.claimAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label"><span class="material-symbols-outlined">description</span>Reason</span>
+            <span class="info-val">{{ claim.reason }}</span>
+          </div>
+          <div class="info-row" *ngIf="claim.description">
+            <span class="info-label"><span class="material-symbols-outlined">notes</span>Description</span>
+            <span class="info-val desc-val">{{ claim.description }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label"><span class="material-symbols-outlined">calendar_today</span>Filed On</span>
+            <span class="info-val">{{ claim.createdAt | date:'MMM d, y, h:mm a' }}</span>
+          </div>
+          <div class="info-row" *ngIf="claim.submittedAt">
+            <span class="info-label"><span class="material-symbols-outlined">send</span>Submitted</span>
+            <span class="info-val">{{ claim.submittedAt | date:'MMM d, y, h:mm a' }}</span>
+          </div>
+          <div class="info-row" *ngIf="claim.approvedAt">
+            <span class="info-label"><span class="material-symbols-outlined">check_circle</span>Approved</span>
+            <span class="info-val success-val">{{ claim.approvedAt | date:'MMM d, y' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Documents + Actions -->
+      <div class="right-col">
+
+        <!-- Documents card -->
+        <div class="detail-card">
+          <div class="card-section-title">
+            <span class="material-symbols-outlined">attach_file</span>
+            Supporting Documents
+            <span class="doc-count" *ngIf="claim.documents.length > 0">{{ claim.documents.length }}</span>
+          </div>
+
+          <!-- Empty -->
+          <div class="empty-docs" *ngIf="claim.documents.length === 0">
+            <span class="material-symbols-outlined">upload_file</span>
+            <p>No documents uploaded yet</p>
+            <p class="hint" *ngIf="canUpload()">Upload at least one document before submitting</p>
+          </div>
+
+          <!-- Document list -->
+          <div class="doc-list" *ngIf="claim.documents.length > 0">
+            <div class="doc-row" *ngFor="let doc of claim.documents">
+              <div class="doc-icon">
+                <span class="material-symbols-outlined">
+                  {{ doc.contentType === 'application/pdf' ? 'picture_as_pdf' : 'image' }}
+                </span>
+              </div>
+              <div class="doc-info">
+                <p class="doc-name">{{ doc.fileName }}</p>
+                <p class="doc-meta">{{ formatFileSize(doc.fileSizeBytes) }} · {{ doc.uploadedAt | date:'MMM d, y' }}</p>
+              </div>
+              <div class="doc-actions">
+                <!-- View button — always visible -->
+                <button class="btn-view-doc"
+                        (click)="viewDocument(doc.documentId, doc.fileName, doc.contentType)"
+                        title="View document">
+                  <span class="material-symbols-outlined">visibility</span>
+                </button>
+                <!-- Remove button — Draft only -->
+                <button class="btn-remove-doc" *ngIf="canUpload()"
+                        (click)="removeDocument(doc.documentId, doc.fileName)"
+                        title="Remove document">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload button (Draft only) -->
+          <div class="upload-area" *ngIf="canUpload()">
+            <label class="btn-upload" [class.loading]="uploading">
+              <span class="spinner-sm" *ngIf="uploading"></span>
+              <span class="material-symbols-outlined" *ngIf="!uploading">upload</span>
+              {{ uploading ? 'Uploading...' : 'Upload Document' }}
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="onFileSelected($event)"
+                     [disabled]="uploading" style="display:none" />
+            </label>
+            <p class="upload-hint">PDF, JPG, PNG · Max 5 MB</p>
+          </div>
+        </div>
+
+        <!-- Submit card (Draft only) -->
+        <div class="submit-card" *ngIf="claim.status === 'Draft'">
+          <div class="submit-info">
+            <span class="material-symbols-outlined">send</span>
+            <div>
+              <p class="submit-title">Ready to Submit?</p>
+              <p class="submit-sub" *ngIf="loadingDocuments">
+                Checking documents...
+              </p>
+              <p class="submit-sub" *ngIf="!loadingDocuments">
+                {{ canSubmit()
+                  ? 'Your claim has documents attached. Submit it for admin review.'
+                  : 'Upload at least one supporting document before submitting.' }}
+              </p>
+            </div>
+          </div>
+          <button class="btn-submit" (click)="submitClaim()"
+                  [disabled]="!canSubmit() || submitting || loadingDocuments">
+            <span class="spinner-sm" *ngIf="submitting || loadingDocuments"></span>
+            <span class="material-symbols-outlined" *ngIf="!submitting && !loadingDocuments">send</span>
+            {{ submitting ? 'Submitting...' : loadingDocuments ? 'Loading...' : 'Submit Claim' }}
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </ng-container>
+
+</div>

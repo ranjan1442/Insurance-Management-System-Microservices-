@@ -13,6 +13,8 @@ namespace ClaimService.Domain.IRepositories
 
 		Task AddDocumentAsync(ClaimDocument document);
 		Task<List<ClaimDocument>> GetDocumentsByClaimIdAsync(Guid claimId);
+		Task<ClaimDocument?> GetDocumentByIdAsync(Guid documentId);
+		Task DeleteDocumentAsync(ClaimDocument document);
 
 		// Admin queries
 		Task<(List<Claim> Items, int TotalCount)> GetAllClaimsFilteredAsync(

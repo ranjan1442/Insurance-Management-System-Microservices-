@@ -1,0 +1,211 @@
+<div class="page">
+
+  <a routerLink="/customer/policies/buy" class="back-link">
+    <span class="material-symbols-outlined">arrow_back</span>
+    {{ step === 'review' ? 'Back to Details' : 'Back to Policy Types' }}
+  </a>
+
+  <div class="step-bar">
+    <div class="step" [class.active]="step === 'form'" [class.done]="step === 'review'">
+      <div class="step-num">{{ step === 'review' ? '✓' : '1' }}</div>
+      <span>Vehicle Details</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step" [class.active]="step === 'review'">
+      <div class="step-num">2</div>
+      <span>Review & Pay</span>
+    </div>
+  </div>
+
+  <div class="page-header">
+    <div class="header-icon icon-car">
+      <span class="material-symbols-outlined">directions_car</span>
+    </div>
+    <div>
+      <h1 class="page-title">Car Insurance</h1>
+      <p class="page-sub">{{ step === 'form' ? 'Enter your vehicle details and calculate your premium' : 'Review your policy details before confirming' }}</p>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <ng-container *ngIf="step === 'form'">
+    <div class="form-layout">
+      <form [formGroup]="form">
+        <div class="form-card">
+
+          <div class="card-section">
+            <p class="section-title">Vehicle Details</p>
+            <div class="form-grid">
+              <div class="field">
+                <label>Car Model</label>
+                <input type="text" formControlName="carModel" placeholder="e.g. Honda City" />
+                <span class="field-err" *ngIf="f['carModel'].touched && f['carModel'].invalid">Required</span>
+              </div>
+              <div class="field">
+                <label>Color</label>
+                <input type="text" formControlName="color" placeholder="e.g. White" />
+                <span class="field-err" *ngIf="f['color'].touched && f['color'].invalid">Required</span>
+              </div>
+              <div class="field">
+                <label>VIN / Chassis Number</label>
+                <input type="text" formControlName="vin" placeholder="e.g. MA3FJEB1S00100001" />
+                <span class="field-err" *ngIf="f['vin'].touched && f['vin'].errors?.['required']">Required</span>
+                <span class="field-err" *ngIf="f['vin'].touched && f['vin'].errors?.['minlength']">Minimum 5 characters</span>
+                <span class="field-err" *ngIf="f['vin'].touched && f['vin'].errors?.['maxlength']">Maximum 17 characters (standard VIN)</span>
+              </div>
+              <div class="field">
+                <label>Year of Manufacture</label>
+                <input type="number" formControlName="year" />
+                <span class="field-err" *ngIf="f['year'].touched && f['year'].invalid">Enter a valid year (1990–{{ f['year'].errors?.['max']?.max ?? 'present' }})</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-section">
+            <p class="section-title">Risk Details</p>
+            <div class="form-grid">
+              <div class="field">
+                <label>Car Value (₹)</label>
+                <input type="number" formControlName="carValue" placeholder="e.g. 800000" />
+                <span class="field-err" *ngIf="f['carValue'].touched && f['carValue'].errors?.['required']">Required</span>
+                <span class="field-err" *ngIf="f['carValue'].touched && f['carValue'].errors?.['min']">Minimum car value is ₹50,000</span>
+                <span class="field-err" *ngIf="f['carValue'].touched && f['carValue'].errors?.['max']">Maximum car value is ₹5,00,00,000</span>
+              </div>
+              <div class="field">
+                <label>Car Age (years)</label>
+                <input type="number" formControlName="carAge" min="0" max="30" />
+                <span class="field-err" *ngIf="f['carAge'].touched && f['carAge'].errors?.['required']">Required</span>
+                <span class="field-err" *ngIf="f['carAge'].touched && f['carAge'].errors?.['min']">Cannot be negative</span>
+                <span class="field-err" *ngIf="f['carAge'].touched && f['carAge'].errors?.['max']">Maximum insurable age is 30 years</span>
+              </div>
+              <div class="field">
+                <label>Fuel Type</label>
+                <select formControlName="fuelType">
+                  <option *ngFor="let ft of fuelTypes" [value]="ft.value">{{ ft.label }}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>City Tier</label>
+                <select formControlName="cityTier">
+                  <option *ngFor="let ct of cityTiers" [value]="ct.value">{{ ct.label }}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>No Claim Bonus (%)</label>
+                <input type="number" formControlName="noClaimBonusPercentage" min="0" max="50" />
+                <span class="field-err" *ngIf="f['noClaimBonusPercentage'].touched && f['noClaimBonusPercentage'].invalid">0–50</span>
+              </div>
+              <!-- Cross-field: year vs carAge consistency -->
+              <div class="field full" *ngIf="(f['year'].touched || f['carAge'].touched) && yearAgeMismatch">
+                <span class="field-err">Year of manufacture and car age don't match. If the car was made in {{ f['year'].value }}, the age should be approximately {{ 2026 - f['year'].value }} year(s).</span>
+              </div>
+              <div class="toggle-field">
+                <span class="toggle-label">Zero Depreciation Cover?</span>
+                <label class="toggle"><input type="checkbox" formControlName="hasZeroDepCover" /><span class="track"></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-section">
+            <p class="section-title">Payment Frequency</p>
+            <div class="form-grid cols-1">
+              <div class="field">
+                <label>How often would you like to pay?</label>
+                <select formControlName="premiumFrequency">
+                  <option *ngFor="let opt of frequencyOptions" [value]="opt.value">{{ opt.label }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-submit" (click)="goToReview()" [disabled]="calculating">
+              <span class="spinner" *ngIf="calculating"></span>
+              <span class="material-symbols-outlined" *ngIf="!calculating">arrow_forward</span>
+              {{ calculating ? 'Calculating...' : (premium ? 'Review & Confirm →' : 'Calculate & Review →') }}
+            </button>
+          </div>
+
+        </div>
+      </form>
+
+      <div class="right-col">
+        <div class="premium-card">
+          <div class="premium-header"><span class="material-symbols-outlined">calculate</span><h3>Premium Estimate</h3></div>
+          <div class="premium-body">
+            <div class="premium-empty" *ngIf="!premium && !calcError && !calculating">
+              <span class="material-symbols-outlined">info</span>
+              <p>Click "Calculate & Review" to see your premium</p>
+            </div>
+            <div class="calc-error" *ngIf="calcError">{{ calcError }}</div>
+            <ng-container *ngIf="premium">
+              <div class="premium-rows">
+                <div class="premium-row"><span class="row-label">Monthly</span><span class="row-val">{{ premium.monthlyPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+                <div class="premium-row"><span class="row-label">Quarterly</span><span class="row-val">{{ premium.quarterlyPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+                <div class="premium-row highlight"><span class="row-label">Annual</span><span class="row-val-lg">{{ premium.annualPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+              </div>
+              <div class="premium-meta">
+                <span>Duration <strong>{{ premium.policyDurationMonths }} months</strong></span>
+              </div>
+            </ng-container>
+            <button class="btn-calc" (click)="calculatePremium()" [disabled]="calculating">
+              <span class="spinner" *ngIf="calculating"></span>
+              <span class="material-symbols-outlined" *ngIf="!calculating">calculate</span>
+              {{ calculating ? 'Calculating...' : 'Recalculate' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- STEP 2 -->
+  <ng-container *ngIf="step === 'review' && premium">
+    <div class="review-layout">
+      <div class="review-card">
+        <div class="review-section-title"><span class="material-symbols-outlined">directions_car</span>Policy Details</div>
+        <div class="review-rows">
+          <div class="review-row"><span class="rl">Car Model</span><span class="rv">{{ form.value.carModel }}</span></div>
+          <div class="review-row"><span class="rl">Color</span><span class="rv">{{ form.value.color }}</span></div>
+          <div class="review-row"><span class="rl">VIN</span><span class="rv mono">{{ form.value.vin }}</span></div>
+          <div class="review-row"><span class="rl">Year</span><span class="rv">{{ form.value.year }}</span></div>
+          <div class="review-row"><span class="rl">Car Value</span><span class="rv">{{ form.value.carValue | currency:'INR':'symbol':'1.0-0' }}</span></div>
+          <div class="review-row"><span class="rl">Car Age</span><span class="rv">{{ form.value.carAge }} years</span></div>
+          <div class="review-row"><span class="rl">Fuel Type</span><span class="rv">{{ getFuelLabel(form.value.fuelType) }}</span></div>
+          <div class="review-row"><span class="rl">City Tier</span><span class="rv">{{ getCityLabel(form.value.cityTier) }}</span></div>
+          <div class="review-row"><span class="rl">No Claim Bonus</span><span class="rv">{{ form.value.noClaimBonusPercentage }}%</span></div>
+          <div class="review-row"><span class="rl">Zero Dep Cover</span><span class="rv"><span class="tag" [ngClass]="form.value.hasZeroDepCover ? 'tag-green' : 'tag-gray'">{{ form.value.hasZeroDepCover ? 'Yes' : 'No' }}</span></span></div>
+          <div class="review-row"><span class="rl">Payment Frequency</span><span class="rv freq-badge">{{ selectedFrequencyLabel }}</span></div>
+        </div>
+        <button class="btn-edit" (click)="backToForm()"><span class="material-symbols-outlined">edit</span>Edit Details</button>
+      </div>
+
+      <div class="review-right">
+        <div class="payment-summary-card">
+          <div class="ps-header"><span class="material-symbols-outlined">payments</span><h3>Payment Summary</h3></div>
+          <div class="ps-body">
+            <div class="ps-amount">
+              <p class="ps-label">You pay {{ selectedFrequencyLabel }}</p>
+              <p class="ps-value">{{ selectedPremiumAmount | currency:'INR':'symbol':'1.0-0' }}</p>
+            </div>
+            <div class="ps-breakdown">
+              <div class="ps-row"><span>Monthly</span><span>{{ premium.monthlyPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+              <div class="ps-row"><span>Quarterly</span><span>{{ premium.quarterlyPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+              <div class="ps-row ps-row-highlight"><span>Annual Total</span><span>{{ premium.annualPremium | currency:'INR':'symbol':'1.0-0' }}</span></div>
+            </div>
+            <div class="ps-meta">
+              <span class="material-symbols-outlined">info</span>
+              Your policy will be in <strong>Draft</strong> status until payment is completed on the next screen.
+            </div>
+            <button class="btn-confirm" (click)="confirmAndBuy()" [disabled]="submitting">
+              <span class="spinner" *ngIf="submitting"></span>
+              <span class="material-symbols-outlined" *ngIf="!submitting">verified</span>
+              {{ submitting ? 'Creating Policy...' : 'Confirm & Proceed to Payment' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+</div>

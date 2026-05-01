@@ -1,0 +1,181 @@
+<div class="dashboard">
+
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Dashboard Overview</h2>
+      <p class="page-sub">Welcome back. Here is what needs your attention today.</p>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">
+    <span class="material-symbols-outlined spin">progress_activity</span>
+    Loading...
+  </div>
+  <div *ngIf="errorMessage" class="error-msg">{{ errorMessage }}</div>
+
+  <ng-container *ngIf="dashboard && !isLoading">
+
+    <!-- Row 1: Stat cards -->
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-icon indigo">
+          <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">group</span>
+        </div>
+        <div class="stat-info">
+          <p class="stat-label">Total Users</p>
+          <p class="stat-value">{{ dashboard.totalUsers }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">verified_user</span>
+        </div>
+        <div class="stat-info">
+          <p class="stat-label">Active Policies</p>
+          <p class="stat-value">{{ dashboard.policyStats.activePolicies }}</p>
+          <p class="stat-sub">of {{ dashboard.policyStats.totalPolicies }} total</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon amber">
+          <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">pending_actions</span>
+        </div>
+        <div class="stat-info">
+          <p class="stat-label">Claims Pending Review</p>
+          <p class="stat-value">{{ dashboard.claimStats.submittedClaims + dashboard.claimStats.underReviewClaims }}</p>
+          <p class="stat-sub">{{ dashboard.claimStats.totalClaims }} total claims</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">payments</span>
+        </div>
+        <div class="stat-info">
+          <p class="stat-label">Premium Collected</p>
+          <p class="stat-value">{{ dashboard.policyStats.totalPremiumCollected | currency:'INR':'symbol':'1.0-0' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Two columns -->
+    <div class="two-col">
+
+      <!-- Attention items -->
+      <div class="card">
+        <div class="card-header">
+          <span class="material-symbols-outlined red">warning</span>
+          Needs Attention
+        </div>
+        <div class="card-body">
+
+          <a class="attention-item" routerLink="/admin/claims">
+            <div class="attention-left">
+              <div class="attention-dot amber"></div>
+              <div>
+                <p class="attention-title">Claims awaiting review</p>
+                <p class="attention-sub">Submitted and under review</p>
+              </div>
+            </div>
+            <div class="attention-right">
+              <span class="badge amber">{{ dashboard.claimStats.submittedClaims + dashboard.claimStats.underReviewClaims }}</span>
+              <span class="material-symbols-outlined arrow">chevron_right</span>
+            </div>
+          </a>
+
+          <a class="attention-item" routerLink="/admin/policies">
+            <div class="attention-left">
+              <div class="attention-dot red"></div>
+              <div>
+                <p class="attention-title">Cancelled policies</p>
+                <p class="attention-sub">Policies that were cancelled</p>
+              </div>
+            </div>
+            <div class="attention-right">
+              <span class="badge red">{{ dashboard.policyStats.cancelledPolicies }}</span>
+              <span class="material-symbols-outlined arrow">chevron_right</span>
+            </div>
+          </a>
+
+          <a class="attention-item" routerLink="/admin/policies">
+            <div class="attention-left">
+              <div class="attention-dot indigo"></div>
+              <div>
+                <p class="attention-title">Draft policies</p>
+                <p class="attention-sub">Not yet activated</p>
+              </div>
+            </div>
+            <div class="attention-right">
+              <span class="badge indigo">{{ dashboard.policyStats.draftPolicies }}</span>
+              <span class="material-symbols-outlined arrow">chevron_right</span>
+            </div>
+          </a>
+
+          <a class="attention-item" routerLink="/admin/claims">
+            <div class="attention-left">
+              <div class="attention-dot green"></div>
+              <div>
+                <p class="attention-title">Approved claims</p>
+                <p class="attention-sub">Ready to be closed</p>
+              </div>
+            </div>
+            <div class="attention-right">
+              <span class="badge green">{{ dashboard.claimStats.approvedClaims }}</span>
+              <span class="material-symbols-outlined arrow">chevron_right</span>
+            </div>
+          </a>
+
+        </div>
+      </div>
+
+      <!-- Financial summary -->
+      <div class="card">
+        <div class="card-header">
+          <span class="material-symbols-outlined blue">account_balance</span>
+          Financial Summary
+        </div>
+        <div class="card-body">
+
+          <div class="finance-item">
+            <p class="finance-label">Premium Collected</p>
+            <p class="finance-value green">{{ dashboard.policyStats.totalPremiumCollected | currency:'INR':'symbol':'1.0-0' }}</p>
+          </div>
+
+          <div class="finance-item">
+            <p class="finance-label">Total Outstanding</p>
+            <p class="finance-value red">{{ dashboard.policyStats.totalOutstanding | currency:'INR':'symbol':'1.0-0' }}</p>
+          </div>
+
+          <div class="finance-divider"></div>
+
+          <div class="finance-item">
+            <p class="finance-label">Collection Rate</p>
+            <p class="finance-value indigo">{{ collectionRate }}%</p>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="collectionRate"></div>
+            </div>
+          </div>
+
+          <div class="finance-item">
+            <p class="finance-label">Total Claim Amount</p>
+            <p class="finance-value amber">{{ dashboard.claimStats.totalClaimAmount | currency:'INR':'symbol':'1.0-0' }}</p>
+          </div>
+
+          <div class="finance-item">
+            <p class="finance-label">Approved Claim Amount</p>
+            <p class="finance-value green">{{ dashboard.claimStats.approvedClaimAmount | currency:'INR':'symbol':'1.0-0' }}</p>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </ng-container>
+</div>
+
+
+
+

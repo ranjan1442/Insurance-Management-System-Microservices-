@@ -101,6 +101,20 @@ namespace AdminService.Infrastructure.Clients
 
 
 
+		public async Task<(Stream Stream, string FileName, string ContentType)> ViewDocumentAsync(Guid claimId, Guid documentId)
+		{
+			var request = BuildRequest(HttpMethod.Get, $"/api/admin/claims/{claimId}/documents/{documentId}/view");
+			var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+			await EnsureSuccessAsync(response);
+
+			var contentDisposition = response.Content.Headers.ContentDisposition;
+			var fileName = contentDisposition?.FileNameStar ?? contentDisposition?.FileName ?? "document";
+			fileName = fileName.Trim('"');
+			var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+			var stream = await response.Content.ReadAsStreamAsync();
+			return (stream, fileName, contentType);
+		}
+
 		public async Task<ClaimActionResponseDTO> StartReviewAsync(Guid claimId, string adminId)
 		{
 			var request = BuildRequest(HttpMethod.Post, $"/api/admin/claims/{claimId}/review", adminId);

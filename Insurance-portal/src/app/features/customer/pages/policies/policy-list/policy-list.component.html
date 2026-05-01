@@ -1,0 +1,139 @@
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">My Policies</h1>
+      <p class="page-sub">Manage and track all your insurance policies</p>
+    </div>
+    <a routerLink="/customer/policies/buy" class="btn-primary">
+      <span class="material-symbols-outlined">add</span>
+      Buy New Policy
+    </a>
+  </div>
+
+  <!-- ── Filter bar ───────────────────────────────────────────────────────── -->
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input type="text" placeholder="Search by policy ID or type..."
+             [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()" class="search-input" />
+    </div>
+    <select [(ngModel)]="selectedType" (ngModelChange)="onFilterChange()" class="filter-select">
+      <option value="">All Types</option>
+      <option *ngFor="let t of typeOptions.slice(1)" [value]="t">{{ t }}</option>
+    </select>
+    <select [(ngModel)]="selectedStatus" (ngModelChange)="onFilterChange()" class="filter-select">
+      <option value="">All Statuses</option>
+      <option *ngFor="let s of statusOptions.slice(1)" [value]="s">{{ getStatusLabel(s) }}</option>
+    </select>
+  </div>
+
+  <!-- ── Loading skeleton ─────────────────────────────────────────────────── -->
+  <div class="cards-grid" *ngIf="isLoading">
+    <div class="skeleton-card" *ngFor="let i of [1,2,3]">
+      <div class="skeleton-line w-24"></div>
+      <div class="skeleton-line w-48 mt-sm"></div>
+      <div class="skeleton-line w-full mt-sm"></div>
+      <div class="skeleton-line w-32 mt-sm"></div>
+    </div>
+  </div>
+
+  <!-- ── Error ────────────────────────────────────────────────────────────── -->
+  <div class="error-state" *ngIf="!isLoading && errorMessage">
+    <span class="material-symbols-outlined">error_outline</span>
+    <p>{{ errorMessage }}</p>
+    <button class="btn-primary" (click)="load()">Retry</button>
+  </div>
+
+  <!-- ── Empty state ──────────────────────────────────────────────────────── -->
+  <div class="empty-state" *ngIf="!isLoading && !errorMessage && filtered.length === 0">
+    <span class="material-symbols-outlined empty-icon">policy</span>
+    <h3>No policies found</h3>
+    <p *ngIf="allPolicies.length === 0">You don't have any policies yet.</p>
+    <p *ngIf="allPolicies.length > 0">No policies match your current filters.</p>
+    <a routerLink="/customer/policies/buy" class="btn-primary" *ngIf="allPolicies.length === 0">
+      Buy your first policy
+    </a>
+    <button class="btn-outline" *ngIf="allPolicies.length > 0"
+            (click)="selectedType=''; selectedStatus=''; searchTerm=''; onFilterChange()">
+      Clear filters
+    </button>
+  </div>
+
+  <!-- ── Policy cards ─────────────────────────────────────────────────────── -->
+  <div class="cards-grid" *ngIf="!isLoading && !errorMessage && filtered.length > 0">
+    <div class="policy-card" *ngFor="let p of filtered"
+         [routerLink]="['/customer/policies', p.policyId]">
+
+      <!-- Card header -->
+      <div class="card-header">
+        <div class="type-info">
+          <div class="type-icon" [ngClass]="'icon-' + p.policyType.toLowerCase()">
+            <span class="material-symbols-outlined">{{ getPolicyIcon(p.policyType) }}</span>
+          </div>
+          <div>
+            <p class="type-name">{{ p.policyType }} Insurance</p>
+            <p class="policy-id">{{ shortId(p.policyId) }}</p>
+          </div>
+        </div>
+        <span class="badge" [ngClass]="getStatusClass(p.status)">
+          {{ getStatusLabel(p.status) }}
+        </span>
+      </div>
+
+      <!-- Premium -->
+      <div class="premium-row">
+        <span class="premium-amount">{{ p.totalPremium | currency:'INR':'symbol':'1.0-0' }}</span>
+        <span class="premium-freq">/ {{ p.premiumFrequency }}</span>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="progress-section">
+        <div class="progress-labels">
+          <span>Paid</span>
+          <span>{{ getPaidPercent(p) }}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" [style.width.%]="getPaidPercent(p)"
+               [ngClass]="{'fill-green': getPaidPercent(p) === 100, 'fill-yellow': getPaidPercent(p) < 100}">
+          </div>
+        </div>
+        <div class="amount-row">
+          <span class="paid">{{ p.paidAmount | currency:'INR':'symbol':'1.0-0' }} paid</span>
+          <span class="due" *ngIf="p.remainingAmount > 0">
+            {{ p.remainingAmount | currency:'INR':'symbol':'1.0-0' }} due
+          </span>
+        </div>
+      </div>
+
+      <!-- Dates -->
+      <div class="dates-row" *ngIf="p.startDate || p.endDate">
+        <span class="material-symbols-outlined date-icon">calendar_today</span>
+        <span>
+          {{ p.startDate ? (p.startDate | date:'MMM d, y') : '—' }}
+          →
+          {{ p.endDate ? (p.endDate | date:'MMM d, y') : '—' }}
+        </span>
+      </div>
+
+      <!-- Actions -->
+      <div class="card-actions" (click)="$event.stopPropagation()">
+        <a [routerLink]="['/customer/policies', p.policyId]" class="btn-outline btn-sm">
+          <span class="material-symbols-outlined">open_in_new</span>
+          View Details
+        </a>
+
+        <!-- Pay Now — navigates to Razorpay checkout page -->
+        <button class="btn-pay btn-sm"
+                *ngIf="(p.status === 'PendingPayment' || p.status === 'Draft') && p.remainingAmount > 0"
+                (click)="payNow(p, $event)">
+          <span class="material-symbols-outlined">payments</span>
+          Pay Now
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

@@ -24,21 +24,34 @@ namespace AdminService.Application.Services
 		/// Combined dashboard — fetches stats from all three services in parallel
 		/// </summary>
 		public async Task<DashboardDTO> GetDashboardAsync()
+	{
+		// Run stats calls in parallel — user count is best-effort
+		var claimStatsTask = _claimClient.GetClaimStatsAsync();
+		var policyStatsTask = _policyClient.GetPolicyStatsAsync();
+		var usersTask = _authClient.GetAllUsersAsync();
+
+		// Wait for stats — don't fail dashboard if user count fails
+		await Task.WhenAll(claimStatsTask, policyStatsTask);
+
+		int totalUsers = 0;
+		try
 		{
-			// Run all three calls in parallel — no need to wait for each one sequentially
-			var claimStatsTask = _claimClient.GetClaimStatsAsync();
-			var policyStatsTask = _policyClient.GetPolicyStatsAsync();
-			var usersTask = _authClient.GetAllUsersAsync();
-
-			await Task.WhenAll(claimStatsTask, policyStatsTask, usersTask);
-
-			return new DashboardDTO
-			{
-				TotalUsers = usersTask.Result.Count,
-				PolicyStats = policyStatsTask.Result,
-				ClaimStats = claimStatsTask.Result
-			};
+			await usersTask;
+			totalUsers = usersTask.Result.Count;
 		}
+		catch
+		{
+			// User count failed — show 0, don't break dashboard
+			totalUsers = 0;
+		}
+
+		return new DashboardDTO
+		{
+			TotalUsers = totalUsers,
+			PolicyStats = policyStatsTask.Result,
+			ClaimStats = claimStatsTask.Result
+		};
+	}
 
 		public Task<ClaimStatsDTO> GetClaimStatsAsync()
 			=> _claimClient.GetClaimStatsAsync();

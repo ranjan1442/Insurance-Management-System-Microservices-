@@ -1,0 +1,180 @@
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-title-wrap">
+      <span class="material-symbols-outlined page-icon">payments</span>
+      <div>
+        <h1 class="page-title">Payments</h1>
+        <p class="page-sub">Payment history across all your policies</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <ng-container *ngIf="loadingPolicies">
+    <div class="skeleton-policy" *ngFor="let i of [1,2,3]"></div>
+  </ng-container>
+
+  <!-- Error -->
+  <div class="error-state" *ngIf="!loadingPolicies && errorMessage">
+    <span class="material-symbols-outlined">error_outline</span>
+    <p>{{ errorMessage }}</p>
+  </div>
+
+  <!-- Empty -->
+  <div class="empty-state" *ngIf="!loadingPolicies && !errorMessage && states.length === 0">
+    <span class="material-symbols-outlined">receipt_long</span>
+    <p>No policies found</p>
+    <a routerLink="/customer/policies/buy" class="btn-outline">Buy a Policy</a>
+  </div>
+
+  <!-- Policy payment cards -->
+  <div class="policy-payment-card" *ngFor="let state of states">
+
+    <!-- Policy row (always visible, clickable) -->
+    <div class="policy-row" (click)="toggle(state)" [class.expanded]="state.expanded">
+
+      <div class="policy-row-left">
+        <div class="policy-icon" [ngClass]="'icon-' + state.policy.policyType.toLowerCase()">
+          <span class="material-symbols-outlined">{{ getPolicyIcon(state.policy.policyType) }}</span>
+        </div>
+        <div class="policy-info">
+          <div class="policy-name-row">
+            <span class="policy-name">{{ state.policy.policyType }} Insurance</span>
+            <span class="badge" [ngClass]="getStatusClass(state.policy.status)">
+              {{ getStatusLabel(state.policy.status) }}
+            </span>
+          </div>
+          <span class="policy-id">{{ shortId(state.policy.policyId) }}</span>
+        </div>
+      </div>
+
+      <div class="policy-row-right">
+        <!-- Payment progress -->
+        <div class="mini-progress-wrap">
+          <div class="mini-progress-bar">
+            <div class="mini-progress-fill"
+                 [style.width.%]="getPaidPercent(state.policy)"
+                 [ngClass]="getPaidPercent(state.policy) === 100 ? 'fill-green' : 'fill-primary'">
+            </div>
+          </div>
+          <span class="mini-pct">{{ getPaidPercent(state.policy) }}%</span>
+        </div>
+
+        <div class="policy-amounts">
+          <div class="amount-item">
+            <span class="amount-label">Paid</span>
+            <span class="amount-val paid-val">{{ state.policy.paidAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="amount-divider"></div>
+          <div class="amount-item">
+            <span class="amount-label">Total</span>
+            <span class="amount-val">{{ state.policy.totalPremium | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+
+        <span class="expand-icon material-symbols-outlined" [class.rotated]="state.expanded">
+          expand_more
+        </span>
+      </div>
+    </div>
+
+    <!-- Expanded: payment history -->
+    <div class="history-panel" *ngIf="state.expanded">
+
+      <!-- Installment summary -->
+      <div class="installment-summary">
+        <div class="is-item">
+          <span class="is-label">Per Installment</span>
+          <span class="is-val">{{ getInstallmentAmount(state.policy) | currency:'INR':'symbol':'1.0-0' }}</span>
+        </div>
+        <div class="is-item">
+          <span class="is-label">Frequency</span>
+          <span class="is-val freq-chip">{{ state.policy.premiumFrequency }}</span>
+        </div>
+        <div class="is-item">
+          <span class="is-label">Installments</span>
+          <span class="is-val">
+            <strong>{{ getInstallmentsPaid(state.policy) }}</strong>
+            / {{ getInstallmentsTotal(state.policy) }} paid
+          </span>
+        </div>
+        <div class="is-item">
+          <span class="is-label">Remaining</span>
+          <span class="is-val due-val">{{ state.policy.remainingAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+        </div>
+        <a class="btn-view-policy" [routerLink]="['/customer/policies', state.policy.policyId]">
+          <span class="material-symbols-outlined">open_in_new</span>
+          View Policy
+        </a>
+      </div>
+
+      <!-- Installment dots -->
+      <div class="ip-dots">
+        <div class="ip-dot"
+             *ngFor="let i of [].constructor(getInstallmentsTotal(state.policy)); let idx = index"
+             [ngClass]="idx < getInstallmentsPaid(state.policy) ? 'dot-paid' : 'dot-pending'">
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div class="skeleton-rows" *ngIf="state.loading">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3]">
+          <div class="skeleton-line w-24"></div>
+          <div class="skeleton-line w-16"></div>
+          <div class="skeleton-line w-20"></div>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div class="empty-payments" *ngIf="!state.loading && state.error">
+        <span class="material-symbols-outlined">error_outline</span>
+        <p>Could not load payment history</p>
+      </div>
+
+      <!-- Empty -->
+      <div class="empty-payments" *ngIf="!state.loading && !state.error && state.payments.length === 0">
+        <span class="material-symbols-outlined">receipt_long</span>
+        <p>No payments recorded yet</p>
+      </div>
+
+      <!-- Payment rows -->
+      <div class="payments-list" *ngIf="!state.loading && !state.error && state.payments.length > 0">
+        <div class="payment-row" *ngFor="let pay of state.payments">
+          <div class="pr-left">
+            <span class="pr-icon">
+              <span class="material-symbols-outlined">payments</span>
+            </span>
+            <div>
+              <p class="pr-date">{{ pay.paymentDate | date:'MMM d, y, h:mm a' }}</p>
+              <p class="pr-txn">
+                {{ pay.transactionId | slice:0:16 }}...
+                <button class="copy-btn-sm"
+                        (click)="copyToClipboard(pay.transactionId, pay.paymentId); $event.stopPropagation()"
+                        title="Copy transaction ID">
+                  <span class="material-symbols-outlined">
+                    {{ copiedId === pay.paymentId ? 'check' : 'content_copy' }}
+                  </span>
+                </button>
+              </p>
+            </div>
+          </div>
+          <div class="pr-right">
+            <span class="pr-amount">{{ pay.amount | currency:'INR':'symbol':'1.0-0' }}</span>
+            <span class="pr-status" [ngClass]="pay.status === 'Success' ? 'st-success' : 'st-pending'">
+              {{ pay.status }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Total row -->
+        <div class="payments-total-row">
+          <span class="pt-label">Total Paid</span>
+          <span class="pt-val paid-val">{{ getPaymentsTotal(state.payments) | currency:'INR':'symbol':'1.0-0' }}</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
