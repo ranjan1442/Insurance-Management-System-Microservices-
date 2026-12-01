@@ -61,7 +61,6 @@ namespace PolicyService.Infrastructure.BackgroundServices
 
                     if (today >= nextDue.Date && policy.Status == PolicyStatus.Active)
                     {
-                        // Installment is now due — prompt customer to pay
                         policy.Status = PolicyStatus.PendingPayment;
                         await repo.UpdateAsync(policy);
                         toPending++;

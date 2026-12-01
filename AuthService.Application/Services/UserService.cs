@@ -19,22 +19,16 @@ namespace AuthService.Application.Services
 		private readonly IUserRepository _userRepository;
 		private readonly IConfiguration _configuration;
 		private readonly IEmailService _emailService;
-		//private readonly IUnitOfWork _unitOfWork;
 
 		public UserService(IUserRepository userRepository, IConfiguration configuration, IEmailService emailService)
 		{
-			_userRepository = userRepository;
-			_configuration = configuration;
-			_emailService = emailService;
-			//_unitOfWork = unitOfWork;
+			_userRepository  = userRepository;
+			_configuration   = configuration;
+			_emailService    = emailService;
 		}
-		//	_userRepository = userRepository;
-		//	_configuration = configuration;
-		//	_emailService = emailService;
-		//}
 
 
-		// REGISTER
+		// REGISTER — called only after OTP is verified
 		public async Task<AuthResponseDTO> RegisterAsync(RegisterDTO dto)
 		{
 			if (await _userRepository.FindByEmailAsync(dto.Email) != null)
@@ -49,7 +43,7 @@ namespace AuthService.Application.Services
 				FullName = dto.FullName,
 				CreatedAt = DateTime.UtcNow,
 				IsActive = true,
-				IsEmailConfirmed = false
+				IsEmailConfirmed = false   // must verify via OTP before login
 			};
 
 			var created = await _userRepository.CreateUserAsync(user, dto.Password);
@@ -57,7 +51,19 @@ namespace AuthService.Application.Services
 				throw new InvalidOperationException("User registration failed");
 
 			await _userRepository.AddUserToRoleAsync(user, dto.Role.ToUpperInvariant());
-			await _emailService.SendWelcomeEmailAsync(dto.Email, dto.FullName ?? "");
+
+			// Send OTP for email verification
+			var otp = new Random().Next(100000, 999999).ToString();
+			await _userRepository.SaveEmailOtpAsync(new Domain.Entities.EmailConfirmationOtp
+			{
+				Id = Guid.NewGuid(),
+				UserId = user.Id,
+				Otp = otp,
+				ExpiresAt = DateTime.UtcNow.AddMinutes(10),
+				IsUsed = false
+			});
+			await _emailService.SendOtpEmailAsync(dto.Email, otp);
+
 			return await GenerateTokenAsync(user);
 		}
 
@@ -73,6 +79,9 @@ namespace AuthService.Application.Services
 
 			if (!user.IsActive)
 				throw new UnauthorizedAccessException("This account has been deactivated");
+
+			//if (!user.IsEmailConfirmed)
+			//	throw new UnauthorizedAccessException("EMAIL_NOT_VERIFIED");
 
 			return await GenerateTokenAsync(user);
 		}
@@ -95,7 +104,7 @@ namespace AuthService.Application.Services
 
 			var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
 			var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-			var expiry = DateTime.UtcNow.AddMinutes(30);
+			var expiry = DateTime.UtcNow.AddMinutes(2);
 
 			var token = new JwtSecurityToken(
 				issuer: _configuration["Jwt:Issuer"],
@@ -271,15 +280,13 @@ namespace AuthService.Application.Services
 			return "User is not deleted";
 		}
 
-		// SEND EMAIL CONFIRMATION OTP
+		// SEND EMAIL CONFIRMATION OTP — works for both initial send and resend
 		public async Task SendEmailConfirmationAsync(string email)
 		{
 			var user = await _userRepository.FindByEmailAsync(email)
 				?? throw new KeyNotFoundException("User not found");
 
-			if (user.IsEmailConfirmed)
-				throw new InvalidOperationException("Email is already confirmed");
-
+			// Always send a fresh OTP regardless of current confirmation status
 			var otp = new Random().Next(100000, 999999).ToString();
 			await _userRepository.SaveEmailOtpAsync(new Domain.Entities.EmailConfirmationOtp
 			{

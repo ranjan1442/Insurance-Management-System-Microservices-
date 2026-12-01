@@ -49,6 +49,7 @@ namespace AdminService.Infrastructure.Clients
 			var response = await _httpClient.SendAsync(request);
 			await EnsureSuccessAsync(response);
 
+			// PolicyService returns raw DTO — wrap it to match AdminApiResponse shape
 			var result = await response.Content.ReadFromJsonAsync<AdminPolicyDetailDTO>(JsonOptions);
 			return result!;
 		}

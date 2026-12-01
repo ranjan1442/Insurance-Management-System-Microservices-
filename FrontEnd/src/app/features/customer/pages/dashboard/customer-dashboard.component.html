@@ -1,0 +1,382 @@
+<div class="dashboard">
+
+  <!-- ── Page Header ──────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-sub">Welcome back, {{ userEmail }}. Your coverage is currently active.</p>
+    </div>
+    <div class="header-actions">
+      
+     
+      <a routerLink="/customer/policies/buy" class="btn-primary">
+      <span class="material-symbols-outlined">add</span>
+        Buy Policy
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Stats Row ────────────────────────────────────────────────────── -->
+  <div class="stats-grid">
+
+    <!-- Active Policies -->
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-icon icon-green material-symbols-outlined">verified_user</span>
+        <span class="badge badge-green">Active</span>
+      </div>
+      <p class="stat-label">Active Policies</p>
+      <div class="stat-value" *ngIf="!loadingPolicies">{{ stats.activePolicies }}</div>
+      <div class="skeleton-line w-12" *ngIf="loadingPolicies"></div>
+    </div>
+
+    <!-- Pending Claims -->
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-icon icon-yellow material-symbols-outlined">pending_actions</span>
+        <span class="badge badge-yellow">Pending</span>
+      </div>
+      <p class="stat-label">Pending Claims</p>
+      <div class="stat-value" *ngIf="!loadingClaims">{{ stats.pendingClaims }}</div>
+      <div class="skeleton-line w-12" *ngIf="loadingClaims"></div>
+    </div>
+
+    <!-- Total Premium Paid -->
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-icon icon-indigo material-symbols-outlined">account_balance_wallet</span>
+      </div>
+      <p class="stat-label">Total Premium Paid</p>
+      <div class="stat-value" *ngIf="!loadingPolicies">
+        {{ stats.totalPremiumPaid | currency:'INR':'symbol':'1.0-0' }}
+      </div>
+      <div class="skeleton-line w-24" *ngIf="loadingPolicies"></div>
+    </div>
+
+    <!-- Amount Due -->
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-icon icon-red material-symbols-outlined">priority_high</span>
+        <span class="badge badge-red" *ngIf="stats.amountDue > 0">Urgent</span>
+      </div>
+      <p class="stat-label">Amount Due</p>
+      <div class="stat-value stat-red" *ngIf="!loadingPolicies">
+        {{ stats.amountDue | currency:'INR':'symbol':'1.0-0' }}
+      </div>
+      <div class="skeleton-line w-24" *ngIf="loadingPolicies"></div>
+    </div>
+
+  </div>
+
+  <!-- ── Quick Actions ─────────────────────────────────────────────────── -->
+  <div class="quick-actions-row" *ngIf="!loadingPolicies && !loadingClaims && (pendingPaymentPolicies.length > 0 || draftClaims.length > 0)">
+
+    <!-- Pay Now alerts -->
+    <div class="quick-action-card qa-pay" *ngFor="let p of pendingPaymentPolicies">
+      <div class="qa-icon">
+        <span class="material-symbols-outlined">payments</span>
+      </div>
+      <div class="qa-text">
+        <p class="qa-title">Payment Due</p>
+        <p class="qa-sub">{{ p.policyType }} Insurance — {{ p.policyId.substring(0,8).toUpperCase() }}</p>
+      </div>
+      <a class="qa-btn" [routerLink]="['/customer/policies', p.policyId, 'pay']">
+        Pay Now
+        <span class="material-symbols-outlined">arrow_forward</span>
+      </a>
+    </div>
+
+    <!-- Continue Draft Claim alerts -->
+    <div class="quick-action-card qa-draft" *ngFor="let c of draftClaims">
+      <div class="qa-icon">
+        <span class="material-symbols-outlined">edit_note</span>
+      </div>
+      <div class="qa-text">
+        <p class="qa-title">Draft Claim</p>
+        <p class="qa-sub">{{ c.reason | slice:0:40 }}{{ c.reason.length > 40 ? '...' : '' }}</p>
+      </div>
+      <a class="qa-btn qa-btn-draft" [routerLink]="['/customer/claims', c.claimId]">
+        Continue
+        <span class="material-symbols-outlined">arrow_forward</span>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- ── Premium Calculator ────────────────────────────────────────────── -->
+  <section class="calc-card">
+    <div class="calc-header">
+      <div class="calc-title">
+        <span class="material-symbols-outlined calc-icon">calculate</span>
+        <h2>Premium Calculator</h2>
+      </div>
+      <!-- Tab switcher -->
+      <div class="tab-switcher">
+        <button class="tab-btn" [class.active]="activeTab === 'health'" (click)="setTab('health')">
+          <span class="material-symbols-outlined">health_and_safety</span> Health
+        </button>
+        <button class="tab-btn" [class.active]="activeTab === 'car'" (click)="setTab('car')">
+          <span class="material-symbols-outlined">directions_car</span> Car
+        </button>
+        <button class="tab-btn" [class.active]="activeTab === 'home'" (click)="setTab('home')">
+          <span class="material-symbols-outlined">home</span> Home
+        </button>
+      </div>
+    </div>
+
+    <div class="calc-body">
+
+      <!-- ── Health Form ── -->
+      <form class="calc-form" [formGroup]="healthForm" *ngIf="activeTab === 'health'">
+        <div class="form-grid">
+          <div class="field">
+            <label>Age</label>
+            <input type="number" formControlName="age" placeholder="e.g. 30" />
+            <span class="field-err" *ngIf="healthForm.get('age')?.touched && healthForm.get('age')?.invalid">
+              Enter a valid age (1–120)
+            </span>
+          </div>
+          <div class="field">
+            <label>Height (cm)</label>
+            <input type="number" formControlName="heightCm" placeholder="e.g. 170" />
+          </div>
+          <div class="field">
+            <label>Weight (kg)</label>
+            <input type="number" formControlName="weightKg" placeholder="e.g. 70" />
+          </div>
+          <div class="field">
+            <label>Coverage Amount (₹)</label>
+            <input type="number" formControlName="coverageAmount" placeholder="e.g. 500000" />
+          </div>
+          <div class="field toggle-field">
+            <label>Smoker?</label>
+            <label class="toggle">
+              <input type="checkbox" formControlName="isSmoker" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="field toggle-field">
+            <label>Chronic Disease?</label>
+            <label class="toggle">
+              <input type="checkbox" formControlName="hasChronicDisease" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <!-- ── Car Form ── -->
+      <form class="calc-form" [formGroup]="carForm" *ngIf="activeTab === 'car'">
+        <div class="form-grid">
+          <div class="field">
+            <label>Car Value (₹)</label>
+            <input type="number" formControlName="carValue" placeholder="e.g. 800000" />
+          </div>
+          <div class="field">
+            <label>Car Age (years)</label>
+            <input type="number" formControlName="carAge" placeholder="e.g. 2" />
+          </div>
+          <div class="field">
+            <label>Fuel Type</label>
+            <select formControlName="fuelType">
+              <option *ngFor="let f of fuelTypes" [value]="f.value">{{ f.label }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>City Tier</label>
+            <select formControlName="cityTier">
+              <option *ngFor="let c of cityTiers" [value]="c.value">{{ c.label }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>No Claim Bonus (%)</label>
+            <input type="number" formControlName="noClaimBonusPercentage" placeholder="0–50" min="0" max="50" />
+          </div>
+          <div class="field toggle-field">
+            <label>Zero Dep Cover?</label>
+            <label class="toggle">
+              <input type="checkbox" formControlName="hasZeroDepCover" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <!-- ── Home Form ── -->
+      <form class="calc-form" [formGroup]="homeForm" *ngIf="activeTab === 'home'">
+        <div class="form-grid">
+          <div class="field">
+            <label>House Cost (₹)</label>
+            <input type="number" formControlName="houseCost" placeholder="e.g. 5000000" />
+          </div>
+          <div class="field">
+            <label>Number of Floors</label>
+            <input type="number" formControlName="floors" placeholder="e.g. 2" min="1" />
+          </div>
+          <div class="field">
+            <label>Location / City</label>
+            <input type="text" formControlName="location" placeholder="e.g. Mumbai" />
+          </div>
+          <div class="field toggle-field">
+            <label>Fire Safety System?</label>
+            <label class="toggle">
+              <input type="checkbox" formControlName="hasFireSafety" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="field toggle-field">
+            <label>Security System?</label>
+            <label class="toggle">
+              <input type="checkbox" formControlName="hasSecuritySystem" />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <!-- Calculate button -->
+      <div class="calc-action">
+        <button class="btn-calculate" (click)="calculatePremium()" [disabled]="loadingCalculator">
+          <span class="material-symbols-outlined" *ngIf="!loadingCalculator">calculate</span>
+          <span class="spinner" *ngIf="loadingCalculator"></span>
+          {{ loadingCalculator ? 'Calculating...' : 'Calculate Premium' }}
+        </button>
+        <p class="calc-error" *ngIf="calcError">{{ calcError }}</p>
+      </div>
+
+      <!-- ── Result Panel ── -->
+      <div class="result-panel" *ngIf="premiumResult">
+        <div class="result-grid">
+          <div class="result-item">
+            <span class="result-label">Monthly</span>
+            <span class="result-value">{{ premiumResult.monthlyPremium | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Quarterly</span>
+            <span class="result-value">{{ premiumResult.quarterlyPremium | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="result-item result-highlight">
+            <span class="result-label">Annual</span>
+            <span class="result-value result-big">{{ premiumResult.annualPremium | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+        <div class="result-meta">
+          <span>Coverage: <strong>{{ premiumResult.coverageAmount | currency:'INR':'symbol':'1.0-0' }}</strong></span>
+          <span>Duration: <strong>{{ premiumResult.policyDurationMonths }} months</strong></span>
+          <span *ngIf="premiumResult.waitingPeriodDays > 0">
+            Waiting: <strong>{{ premiumResult.waitingPeriodDays }} days</strong>
+          </span>
+        </div>
+        <p class="result-msg" *ngIf="premiumResult.message">{{ premiumResult.message }}</p>
+        <a routerLink="/customer/policies/buy" class="btn-buy">
+          <span class="material-symbols-outlined">shopping_cart</span>
+          Buy This Policy
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── Bottom Tables ─────────────────────────────────────────────────── -->
+  <div class="tables-row">
+
+    <!-- Recent Policies -->
+    <div class="table-card">
+      <div class="table-header">
+        <h3>My Recent Policies</h3>
+        <a routerLink="/customer/policies" class="view-all">View All</a>
+      </div>
+
+      <!-- Loading skeleton -->
+      <div class="skeleton-rows" *ngIf="loadingPolicies">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3]">
+          <div class="skeleton-line w-32"></div>
+          <div class="skeleton-line w-16"></div>
+          <div class="skeleton-line w-20"></div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="!loadingPolicies && recentPolicies.length === 0">
+        <span class="material-symbols-outlined empty-icon">policy</span>
+        <p>No policies yet</p>
+        <a routerLink="/customer/policies/buy" class="btn-primary btn-sm">Buy your first policy</a>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap" *ngIf="!loadingPolicies && recentPolicies.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Premium</th>
+              <th>Start Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of recentPolicies" [routerLink]="['/customer/policies', p.policyId]" class="clickable-row">
+              <td>
+                <div class="cell-with-icon">
+                  <span class="material-symbols-outlined row-icon">{{ getPolicyIcon(p.policyType) }}</span>
+                  <span>{{ p.policyType }}</span>
+                </div>
+              </td>
+              <td><span class="badge" [ngClass]="getPolicyStatusClass(p.status)">{{ p.status }}</span></td>
+              <td class="font-semibold">{{ p.totalPremium | currency:'INR':'symbol':'1.0-0' }} / {{ p.premiumFrequency }}</td>
+              <td class="text-muted">{{ p.startDate ? (p.startDate | date:'MMM d, y') : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Claims -->
+    <div class="table-card">
+      <div class="table-header">
+        <h3>My Recent Claims</h3>
+        <a routerLink="/customer/claims" class="view-all">Track Progress</a>
+      </div>
+
+      <!-- Loading skeleton -->
+      <div class="skeleton-rows" *ngIf="loadingClaims">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3]">
+          <div class="skeleton-line w-24"></div>
+          <div class="skeleton-line w-16"></div>
+          <div class="skeleton-line w-20"></div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="!loadingClaims && recentClaims.length === 0">
+        <span class="material-symbols-outlined empty-icon">assignment_late</span>
+        <p>No claims filed yet</p>
+        <a routerLink="/customer/claims/new" class="btn-primary btn-sm">File a claim</a>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap" *ngIf="!loadingClaims && recentClaims.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>Claim ID</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of recentClaims" [routerLink]="['/customer/claims', c.claimId]" class="clickable-row">
+              <td class="claim-id">{{ formatClaimId(c.claimId) }}</td>
+              <td class="font-semibold">{{ c.claimAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+              <td><span class="badge" [ngClass]="getClaimStatusClass(c.status)">{{ c.status }}</span></td>
+              <td class="text-muted">{{ c.createdAt | date:'MMM d, y' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div>

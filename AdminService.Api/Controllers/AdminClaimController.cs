@@ -46,14 +46,6 @@ namespace AdminService.Api.Controllers
 			return Ok(new { success = true, data = result });
 		}
 
-		// GET /api/admin/claims/{id}/documents/download
-		[HttpGet("{id}/documents/download")]
-		public async Task<IActionResult> DownloadDocuments(Guid id)
-		{
-			var (stream, fileName, contentType) = await _adminClaimService.DownloadDocumentsAsync(id);
-			return File(stream, contentType, fileName);
-		}
-
 		// GET /api/admin/claims/{id}/documents/{documentId}/view
 		[HttpGet("{id}/documents/{documentId}/view")]
 		public async Task<IActionResult> ViewDocument(Guid id, Guid documentId)

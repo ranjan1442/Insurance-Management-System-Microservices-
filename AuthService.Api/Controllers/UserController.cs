@@ -28,9 +28,13 @@ namespace AuthService.Api.Controllers
 					return BadRequest(ApiResponse<string>.FailResponse("Registration failed. Email or username might already exist."));
 				return Ok(ApiResponse<AuthResponseDTO>.SuccessResponse(result, "User registered successfully."));
 			}
+			catch (InvalidOperationException ex)
+			{
+				return BadRequest(ApiResponse<string>.FailResponse(ex.Message));
+			}
 			catch (Exception ex)
 			{
-				return StatusCode(500, ApiResponse<string>.FailResponse("Error during registration.", new List<string> { ex.Message }));
+				return StatusCode(500, ApiResponse<string>.FailResponse(ex.Message));
 			}
 		}
 
@@ -144,13 +148,19 @@ namespace AuthService.Api.Controllers
 			return Ok(result);
 		}
 
-		// POST /api/user/send-email-confirmation
+		// POST /api/user/send-email-confirmation  — works without auth for resend after registration
 		[HttpPost("send-email-confirmation")]
-		[Authorize]
-		public async Task<IActionResult> SendEmailConfirmation()
+		public async Task<IActionResult> SendEmailConfirmation([FromBody] SendOtpDTO? dto)
 		{
-			var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
-			if (email == null) return Unauthorized();
+			// If called with a body (unauthenticated resend), use the email from body
+			// If called authenticated, use the email from JWT
+			string? email = dto?.Email;
+			if (string.IsNullOrWhiteSpace(email))
+				email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+
+			if (string.IsNullOrWhiteSpace(email))
+				return BadRequest(ApiResponse<string>.FailResponse("Email is required."));
+
 			await _userService.SendEmailConfirmationAsync(email);
 			return Ok(ApiResponse<string>.SuccessResponse("OTP sent to your email."));
 		}

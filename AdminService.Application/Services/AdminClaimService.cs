@@ -27,9 +27,6 @@ namespace AdminService.Application.Services
 		public Task<List<AdminClaimDocumentDTO>> GetDocumentsByClaimIdAsync(Guid claimId)
 			=> _claimClient.GetDocumentsByClaimIdAsync(claimId);
 
-		public Task<(Stream Stream, string FileName, string ContentType)> DownloadDocumentsAsync(Guid claimId)
-			=> _claimClient.DownloadDocumentsAsync(claimId);
-
 		public Task<(Stream Stream, string FileName, string ContentType)> ViewDocumentAsync(Guid claimId, Guid documentId)
 			=> _claimClient.ViewDocumentAsync(claimId, documentId);
 

@@ -41,7 +41,12 @@ namespace AuthService.Api.Middleware
             };
 
             var response = ApiResponse<string>.FailResponse(ex.Message);
-            return context.Response.WriteAsync(JsonSerializer.Serialize(response));
+            // Use null naming policy to match PascalCase used across AuthService
+            var json = JsonSerializer.Serialize(response, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = null
+            });
+            return context.Response.WriteAsync(json);
         }
     }
 }

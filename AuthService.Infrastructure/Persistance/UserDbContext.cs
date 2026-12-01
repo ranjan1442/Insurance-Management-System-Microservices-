@@ -15,6 +15,8 @@ namespace AuthService.Infrastructure.Persistance
 		public DbSet<RefreshToken> RefreshTokens { get; set; } = null!;
 		public DbSet<EmailConfirmationOtp> EmailConfirmationOtps { get; set; } = null!;
 		public DbSet<PasswordResetOtp> PasswordResetOtps { get; set; } = null!;
+
+		public DbSet<Table1> Table1{ get; set; }
 		protected override void OnModelCreating(ModelBuilder builder)
 		{ 
 			base.OnModelCreating(builder);

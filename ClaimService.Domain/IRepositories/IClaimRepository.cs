@@ -10,6 +10,7 @@ namespace ClaimService.Domain.IRepositories
 		Task<List<Claim>> GetUserClaimsAsync(Guid userId, int page, int pageSize);
 		Task<int> GetUserClaimsCountAsync(Guid userId);
 		Task UpdateClaimAsync(Claim claim);
+		Task<bool> HasActiveClaimForPolicyAsync(Guid policyId, Guid userId);
 
 		Task AddDocumentAsync(ClaimDocument document);
 		Task<List<ClaimDocument>> GetDocumentsByClaimIdAsync(Guid claimId);

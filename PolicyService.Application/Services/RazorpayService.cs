@@ -66,7 +66,7 @@ namespace PolicyService.Application.Services
                 PaymentDate       = DateTime.UtcNow,
                 Status            = "Pending",
                 RazorpayOrderId   = razorpayOrderId,
-                RazorpayPaymentId = string.Empty
+                RazorpayPaymentId = null
             };
 
             await _repo.AddPaymentAsync(payment);

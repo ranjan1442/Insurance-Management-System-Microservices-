@@ -9,6 +9,7 @@ using ClaimService.Application.IServices;
 using ClaimService.Application.Services;
 using ClaimService.Api.Swagger;
 using ClaimService.Api.Middleware;
+using Serilog;
 
 namespace ClaimService.Api
 {
@@ -17,6 +18,24 @@ namespace ClaimService.Api
 		public static void Main(string[] args)
 		{
 			var builder = WebApplication.CreateBuilder(args);
+
+			builder.Host.UseSerilog((ctx, config) =>
+			{
+				var logPath = Path.Combine(
+					Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\")),
+					"logs", "log-.txt");
+				config
+					.ReadFrom.Configuration(ctx.Configuration)
+					.Enrich.FromLogContext()
+					.Enrich.WithProperty("Service", "ClaimService")
+					.WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}")
+					.WriteTo.File(
+						path: logPath,
+						rollingInterval: RollingInterval.Day,
+						retainedFileCountLimit: 7,
+						outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}"
+					);
+			});
 
 			// Add DbContext
 			builder.Services.AddDbContext<ClaimDbContext>(options =>
@@ -110,6 +129,7 @@ namespace ClaimService.Api
 
 			app.UseHttpsRedirection();
 			app.UseMiddleware<GlobalExceptionMiddleware>();
+			app.UseSerilogRequestLogging();
 			app.UseAuthentication();
 			app.UseAuthorization();
 			app.MapControllers();

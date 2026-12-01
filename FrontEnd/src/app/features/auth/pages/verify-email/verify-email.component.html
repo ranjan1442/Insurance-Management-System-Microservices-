@@ -1,0 +1,70 @@
+<div class="auth-page">
+
+  <div class="auth-brand">
+    <a routerLink="/" class="brand-link">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="white" width="18" height="18">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+        </svg>
+      </div>
+      <span class="brand-name">Nexusure</span>
+    </a>
+  </div>
+
+  <div class="auth-card">
+
+    <div class="verify-icon">
+      <span class="material-symbols-outlined">mark_email_unread</span>
+    </div>
+
+    <div class="auth-header">
+      <h1 class="auth-title">Verify your email</h1>
+      <p class="auth-sub">
+        We sent a 6-digit OTP to<br />
+        <strong class="email-highlight">{{ email }}</strong>
+      </p>
+    </div>
+
+    <div class="error-banner" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error_outline</span>
+      {{ errorMessage }}
+    </div>
+
+    <div class="success-banner" *ngIf="resendMessage">
+      <span class="material-symbols-outlined">check_circle</span>
+      {{ resendMessage }}
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="verify()" class="auth-form">
+      <div class="field">
+        <label class="field-label">Enter OTP <span class="req">*</span></label>
+        <input type="text" formControlName="otp" class="field-input otp-input"
+               placeholder="6-digit code" maxlength="6" inputmode="numeric"
+               autocomplete="one-time-code" />
+        <span class="field-hint">Check your inbox — OTP expires in 10 minutes</span>
+        <span class="field-err" *ngIf="f['otp'].touched && f['otp'].errors?.['required']">OTP is required</span>
+        <span class="field-err" *ngIf="f['otp'].touched && f['otp'].errors?.['pattern']">Enter a valid 6-digit OTP</span>
+      </div>
+
+      <button type="submit" class="btn-submit" [disabled]="isVerifying">
+        <span class="spinner" *ngIf="isVerifying"></span>
+        <span class="material-symbols-outlined" *ngIf="!isVerifying">verified</span>
+        {{ isVerifying ? 'Verifying...' : 'Verify Email' }}
+      </button>
+    </form>
+
+    <div class="resend-row">
+      <span class="resend-text">Didn't receive it?</span>
+      <button class="resend-btn" (click)="resend()" [disabled]="isResending || resendCooldown > 0">
+        <span class="spinner-sm" *ngIf="isResending"></span>
+        {{ resendCooldown > 0 ? 'Resend in ' + resendCooldown + 's' : 'Resend OTP' }}
+      </button>
+    </div>
+
+    <p class="auth-footer">
+      Wrong email?
+      <a routerLink="/register" class="auth-link">Go back to register</a>
+    </p>
+
+  </div>
+</div>

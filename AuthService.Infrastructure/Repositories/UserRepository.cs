@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using AuthService.Domain.Entities;
@@ -89,7 +89,12 @@ namespace AuthService.Infrastructure.Repositories
 		{
 			var appUser = MapToApplicationUser(user);
 			var result = await _userManager.CreateAsync(appUser, password);
-			return result.Succeeded; // return actual result, don't swallow failures
+			if (!result.Succeeded)
+			{
+				var errors = string.Join(" ", result.Errors.Select(e => e.Description));
+				throw new InvalidOperationException(errors);
+			}
+			return true;
 		}
 
 

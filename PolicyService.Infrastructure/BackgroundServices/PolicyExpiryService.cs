@@ -6,10 +6,6 @@ using PolicyService.Domain.IRepositories;
 
 namespace PolicyService.Infrastructure.BackgroundServices
 {
-    /// <summary>
-    /// Runs every hour, finds Active policies whose EndDate has passed,
-    /// and marks them as Expired automatically.
-    /// </summary>
     public class PolicyExpiryService : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
@@ -25,7 +21,6 @@ namespace PolicyService.Infrastructure.BackgroundServices
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             _logger.LogInformation("Policy Expiry Service started.");
-
             while (!stoppingToken.IsCancellationRequested)
             {
                 await ExpirePoliciesAsync();
@@ -37,12 +32,10 @@ namespace PolicyService.Infrastructure.BackgroundServices
         {
             try
             {
-                // Use a new scope since IPolicyRepository is scoped
                 using var scope = _scopeFactory.CreateScope();
                 var repo = scope.ServiceProvider.GetRequiredService<IPolicyRepository>();
 
                 var expiredPolicies = await repo.GetExpiredActivePoliciesAsync();
-
                 if (expiredPolicies.Count == 0) return;
 
                 foreach (var policy in expiredPolicies)

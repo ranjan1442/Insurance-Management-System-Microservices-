@@ -36,15 +36,8 @@ namespace PolicyService.Api.Controllers
         [Authorize]
         public async Task<IActionResult> CreateOrder(Guid policyId)
         {
-            try
-            {
-                var result = await _razorpayService.CreateOrderAsync(policyId, GetUserId());
-                return Ok(new { success = true, data = result });
-            }
-            catch (KeyNotFoundException ex)         { return NotFound(new { message = ex.Message }); }
-            catch (UnauthorizedAccessException)     { return Forbid(); }
-            catch (InvalidOperationException ex)    { return BadRequest(new { message = ex.Message }); }
-            catch (Exception ex)                    { return StatusCode(500, new { message = ex.Message }); }
+            var result = await _razorpayService.CreateOrderAsync(policyId, GetUserId());
+            return Ok(new { success = true, data = result });
         }
 
         // ── Step 2: Verify signature + activate policy ────────────────────────
@@ -53,14 +46,8 @@ namespace PolicyService.Api.Controllers
         [Authorize]
         public async Task<IActionResult> VerifyPayment(Guid policyId, [FromBody] VerifyPaymentDTO dto)
         {
-            try
-            {
-                var result = await _razorpayService.VerifyAndCaptureAsync(dto, GetUserId());
-                return Ok(new { success = true, data = result });
-            }
-            catch (UnauthorizedAccessException ex)  { return Unauthorized(new { message = ex.Message }); }
-            catch (KeyNotFoundException ex)         { return NotFound(new { message = ex.Message }); }
-            catch (Exception ex)                    { return StatusCode(500, new { message = ex.Message }); }
+            var result = await _razorpayService.VerifyAndCaptureAsync(dto, GetUserId());
+            return Ok(new { success = true, data = result });
         }
 
         // ── Step 3: Razorpay webhook ──────────────────────────────────────────

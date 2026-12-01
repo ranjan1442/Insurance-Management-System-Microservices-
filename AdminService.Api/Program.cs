@@ -6,6 +6,7 @@ using AdminService.Api.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Serilog;
 
 namespace AdminService.Api
 {
@@ -14,6 +15,24 @@ namespace AdminService.Api
 		public static void Main(string[] args)
 		{
 			var builder = WebApplication.CreateBuilder(args);
+
+			builder.Host.UseSerilog((ctx, config) =>
+			{
+				var logPath = Path.Combine(
+					Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\")),
+					"logs", "log-.txt");
+				config
+					.ReadFrom.Configuration(ctx.Configuration)
+					.Enrich.FromLogContext()
+					.Enrich.WithProperty("Service", "AdminService")
+					.WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}")
+					.WriteTo.File(
+						path: logPath,
+						rollingInterval: RollingInterval.Day,
+						retainedFileCountLimit: 7,
+						outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}"
+					);
+			});
 
 			// HttpClient for ClaimService
 			builder.Services.AddHttpClient<IClaimServiceClient, ClaimServiceClient>(client =>
@@ -121,6 +140,7 @@ namespace AdminService.Api
 			app.UseCors();
 			app.UseHttpsRedirection();
 			app.UseMiddleware<GlobalExceptionMiddleware>();
+			app.UseSerilogRequestLogging();
 			app.UseAuthentication();
 			app.UseAuthorization();
 			app.MapControllers();

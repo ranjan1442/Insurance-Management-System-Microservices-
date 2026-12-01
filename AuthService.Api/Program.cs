@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Identity;
+using Serilog;
 
 namespace AuthService
 {
@@ -19,6 +20,24 @@ namespace AuthService
 		public static void Main(string[] args)
 		{
 			var builder = WebApplication.CreateBuilder(args);
+
+			builder.Host.UseSerilog((ctx, config) =>
+			{
+				var logPath = Path.Combine(
+					Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\")),
+					"logs", "log-.txt");
+				config
+					.ReadFrom.Configuration(ctx.Configuration)
+					.Enrich.FromLogContext()
+					.Enrich.WithProperty("Service", "AuthService")
+					.WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}")
+					.WriteTo.File(
+						path: logPath,
+						rollingInterval: RollingInterval.Day,
+						retainedFileCountLimit: 7,
+						outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}"
+					);
+			});
 
 			builder.Services.AddControllers()
 				.AddJsonOptions(options =>
@@ -127,6 +146,7 @@ namespace AuthService
 			app.UseMiddleware<GlobalExceptionMiddleware>();
 			app.UseCors();
 			app.UseHttpsRedirection();
+			app.UseSerilogRequestLogging();
 			app.UseAuthentication();
 			app.UseAuthorization();
 			app.MapControllers();

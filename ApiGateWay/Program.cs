@@ -4,6 +4,7 @@ using MMLib.SwaggerForOcelot.DependencyInjection;
 using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
 using System.Text;
+using Serilog;
 
 namespace ApiGateWay
 {
@@ -13,6 +14,24 @@ namespace ApiGateWay
 		{
 			var builder = WebApplication.CreateBuilder(args);
 
+			builder.Host.UseSerilog((ctx, config) =>
+			{
+				var logPath = Path.Combine(
+					Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\")),
+					"logs", "log-.txt");
+				config
+					.ReadFrom.Configuration(ctx.Configuration)
+					.Enrich.FromLogContext()
+					.Enrich.WithProperty("Service", "ApiGateway")
+					.WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}")
+					.WriteTo.File(
+						path: logPath,
+						rollingInterval: RollingInterval.Day,
+						retainedFileCountLimit: 7,
+						outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}"
+					);
+			});
+
 			// Load ocelot.json alongside appsettings.json
 			builder.Configuration
 				.SetBasePath(builder.Environment.ContentRootPath)
@@ -20,13 +39,17 @@ namespace ApiGateWay
 				.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true)
 				.AddEnvironmentVariables();
 
-			// CORS — allow Angular dev server
+			// CORS — allow Angular dev server on any localhost port
 			builder.Services.AddCors(options =>
 			{
 				options.AddPolicy("AllowAngular", policy =>
 				{
 					policy
-						.WithOrigins("http://localhost:4200")
+						.SetIsOriginAllowed(origin =>
+						{
+							var uri = new Uri(origin);
+							return uri.Host == "localhost" || uri.Host == "127.0.0.1";
+						})
 						.AllowAnyHeader()
 						.AllowAnyMethod()
 						.AllowCredentials();
@@ -53,6 +76,8 @@ namespace ApiGateWay
 
 			builder.Services.AddAuthorization();
 
+			builder.Services.AddEndpointsApiExplorer();
+
 			// SwaggerForOcelot — aggregates all downstream Swagger docs
 			builder.Services.AddSwaggerForOcelot(builder.Configuration);
 
@@ -65,6 +90,7 @@ namespace ApiGateWay
 
 			app.UseAuthentication();
 			app.UseAuthorization();
+			app.UseSerilogRequestLogging();
 
 			// Serves the aggregated Swagger UI at /swagger
 			app.UseSwaggerForOcelotUI(options =>

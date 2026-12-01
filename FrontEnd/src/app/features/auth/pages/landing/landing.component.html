@@ -1,0 +1,238 @@
+<div class="landing">
+
+  <!-- ── Navbar ──────────────────────────────────────────────────────────── -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="white" width="20" height="20">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+        </svg>
+      </div>
+      <span class="brand-name">Nexusure</span>
+    </div>
+    <div class="nav-links">
+      <a href="#policies" class="nav-link">Policies</a>
+      <a href="#how-it-works" class="nav-link">How It Works</a>
+      <a href="#testimonials" class="nav-link">Reviews</a>
+    </div>
+    <div class="nav-actions">
+      <a routerLink="/login" class="btn-signin">Sign In</a>
+      <a routerLink="/register" class="btn-getstarted">Get Started</a>
+    </div>
+  </nav>
+
+  <!-- ── Hero ────────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="material-symbols-outlined">verified</span>
+        Trusted by 2.1 Million+ customers
+      </div>
+      <h1 class="hero-title">
+        Insurance that works<br />
+        <span class="hero-highlight">as hard as you do</span>
+      </h1>
+      <p class="hero-sub">
+        Health, Car, and Home insurance — bought in minutes, claims settled in hours.
+        No paperwork. No surprises.
+      </p>
+      <div class="hero-ctas">
+        <a routerLink="/register" class="btn-hero-primary">
+          <span class="material-symbols-outlined">rocket_launch</span>
+          Get Started 
+        </a>
+        <a href="#policies" class="btn-hero-ghost">
+          Explore Policies
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card-float card-health">
+        <span class="material-symbols-outlined">health_and_safety</span>
+        <div>
+          <p class="hcf-label">Health Cover</p>
+          <p class="hcf-val">₹5,00,000</p>
+        </div>
+        <span class="hcf-badge active">Active</span>
+      </div>
+
+      <div class="hero-card-float card-car">
+        <span class="material-symbols-outlined">directions_car</span>
+        <div>
+          <p class="hcf-label">Car Insurance</p>
+          <p class="hcf-val">Zero Dep</p>
+        </div>
+        <span class="hcf-badge active">Active</span>
+      </div>
+      <div class="hero-card-float card-claim">
+        <span class="material-symbols-outlined">check_circle</span>
+        <div>
+          <p class="hcf-label">Claim Settled</p>
+          <p class="hcf-val">₹1,20,000</p>
+        </div>
+        <span class="hcf-badge settled">24 hrs</span>
+      </div>
+    </div>
+  </section>
+
+
+  
+  <!-- ── Stats ───────────────────────────────────────────────────────────── -->
+  <section class="stats-band">
+    <div class="stats-grid">
+      <div class="stat-item" *ngFor="let s of stats">
+        <p class="stat-value">{{ s.value }}</p>
+        <p class="stat-label">{{ s.label }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Policies ────────────────────────────────────────────────────────── -->
+  <section class="section" id="policies">
+    <div class="section-header">
+      <p class="section-eyebrow">What We Offer</p>
+      <h2 class="section-title">Coverage for every part of your life</h2>
+      <p class="section-sub">Three policy types, one seamless platform. Pick what you need.</p>
+    </div>
+    <div class="policies-grid">
+      <div class="policy-card" *ngFor="let p of policies" [ngClass]="'card-' + p.color">
+        <div class="pc-icon">
+          <span class="material-symbols-outlined">{{ p.icon }}</span>
+        </div>
+        <h3 class="pc-type">{{ p.type }}</h3>
+        <p class="pc-tagline">{{ p.tagline }}</p>
+        <ul class="pc-features">
+          <li *ngFor="let f of p.features">
+            <span class="material-symbols-outlined">check</span>
+            {{ f }}
+          </li>
+        </ul>
+        <a routerLink="/register" class="pc-cta">
+          Get Started
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── How it works ────────────────────────────────────────────────────── -->
+  <section class="section section-dark" id="how-it-works">
+    <div class="section-header">
+      <p class="section-eyebrow">Simple Process</p>
+      <h2 class="section-title">From quote to claim in 4 steps</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card" *ngFor="let s of steps; let i = index">
+        <div class="step-num">{{ i + 1 }}</div>
+        <div class="step-icon">
+          <span class="material-symbols-outlined">{{ s.icon }}</span>
+        </div>
+        <h3 class="step-title">{{ s.title }}</h3>
+        <p class="step-desc">{{ s.desc }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Claim settlement highlight ─────────────────────────────────────── -->
+  <section class="section">
+    <div class="settlement-band">
+      <div class="sb-left">
+        <p class="sb-eyebrow">Industry-leading</p>
+        <h2 class="sb-title">98.4% Claim Settlement Rate</h2>
+        <p class="sb-sub">
+          We process and settle the vast majority of claims within 24 hours.
+          Our dedicated claims team reviews every submission personally.
+        </p>
+        <div class="sb-stats">
+          <div class="sb-stat">
+            <p class="sb-stat-val">₹500Cr+</p>
+            <p class="sb-stat-label">Total claims settled</p>
+          </div>
+          <div class="sb-stat">
+            <p class="sb-stat-val">24 hrs</p>
+            <p class="sb-stat-label">Average processing time</p>
+          </div>
+          <div class="sb-stat">
+            <p class="sb-stat-val">100%</p>
+            <p class="sb-stat-label">Online — no paperwork</p>
+          </div>
+        </div>
+      </div>
+      <div class="sb-right">
+        <div class="settlement-ring">
+          <svg viewBox="0 0 120 120" class="ring-svg">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(91,78,248,.15)" stroke-width="10"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="url(#ringGrad)" stroke-width="10"
+                    stroke-dasharray="314" stroke-dashoffset="19"
+                    stroke-linecap="round" transform="rotate(-90 60 60)"/>
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#5b4ef8"/>
+                <stop offset="100%" stop-color="#c4c0ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-center">
+            <p class="ring-pct">98.4%</p>
+            <p class="ring-label">Settled</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Testimonials ────────────────────────────────────────────────────── -->
+  <section class="section section-dark" id="testimonials">
+    <div class="section-header">
+      <p class="section-eyebrow">Customer Stories</p>
+      <h2 class="section-title">Trusted by millions across India</h2>
+    </div>
+    <div class="testimonials-grid">
+      <div class="testimonial-card" *ngFor="let t of testimonials">
+        <div class="tc-stars">
+          <span class="material-symbols-outlined star" *ngFor="let s of stars(t.rating)">star</span>
+        </div>
+        <p class="tc-text">"{{ t.text }}"</p>
+        <div class="tc-author">
+          <div class="tc-avatar">{{ t.name[0] }}</div>
+          <div>
+            <p class="tc-name">{{ t.name }}</p>
+            <p class="tc-location">{{ t.location }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CTA Banner ──────────────────────────────────────────────────────── -->
+  <section class="cta-banner">
+    <div class="cta-content">
+      <h2 class="cta-title">Ready to secure what matters most?</h2>
+      <p class="cta-sub">Join 2.1 million+ customers who trust Nexusure for their insurance needs.</p>
+      <div class="cta-actions">
+        <a routerLink="/register" class="btn-hero-primary">
+          <span class="material-symbols-outlined">rocket_launch</span>
+          Get Started Free
+        </a>
+        <a routerLink="/login" class="btn-hero-ghost">
+          Already have an account? Sign In
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Footer ──────────────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <div class="footer-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="white" width="16" height="16">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+        </svg>
+      </div>
+      <span class="brand-name">Nexusure Insurance Portal</span>
+    </div>
+    <p class="footer-copy">© 2026 Nexusure. All rights reserved.</p>
+  </footer>
+
+</div>

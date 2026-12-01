@@ -54,6 +54,15 @@ namespace ClaimService.Api.Controllers
 			return Ok(new { success = true, data = result });
 		}
 
+		// GET /api/admin/claims/{id}/documents/{documentId}/view
+		[HttpGet("{id}/documents/{documentId}/view")]
+		public async Task<IActionResult> ViewDocument(Guid id, Guid documentId)
+		{
+			var (stream, fileName, contentType) = await _claimService.ViewSingleDocumentAsync(documentId, id);
+			Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
+			return File(stream, contentType);
+		}
+
 		// POST /api/admin/claims/{id}/review
 		[HttpPost("{id}/review")]
 		public async Task<IActionResult> StartReview(Guid id)
@@ -84,24 +93,6 @@ namespace ClaimService.Api.Controllers
 		{
 			var result = await _claimService.CloseClaimAsync(id, GetAdminId());
 			return Ok(new { success = true, data = result, message = result.Message });
-		}
-
-		// GET /api/admin/claims/{id}/documents/download
-		[HttpGet("{id}/documents/download")]
-		public async Task<IActionResult> DownloadDocuments(Guid id)
-		{
-			var (stream, fileName) = await _claimService.DownloadClaimDocumentsAsync(id, Guid.Empty, isAdmin: true);
-			var contentType = fileName.EndsWith(".zip") ? "application/zip" : GetContentType(fileName);
-			return File(stream, contentType, fileName);
-		}
-
-		// GET /api/admin/claims/{id}/documents/{documentId}/view
-		[HttpGet("{id}/documents/{documentId}/view")]
-		public async Task<IActionResult> ViewDocument(Guid id, Guid documentId)
-		{
-			var (stream, fileName, contentType) = await _claimService.DownloadSingleDocumentAsync(documentId, id);
-			Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
-			return File(stream, contentType);
 		}
 
 		private static string GetContentType(string fileName) =>

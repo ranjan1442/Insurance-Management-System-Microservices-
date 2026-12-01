@@ -13,8 +13,6 @@ namespace AdminService.Application.IServices
 		// Documents list for a claim
 		Task<List<AdminClaimDocumentDTO>> GetDocumentsByClaimIdAsync(Guid claimId);
 
-		// Download all documents as file or ZIP — proxied from ClaimService
-		Task<(Stream Stream, string FileName, string ContentType)> DownloadDocumentsAsync(Guid claimId);
 		Task<(Stream Stream, string FileName, string ContentType)> ViewDocumentAsync(Guid claimId, Guid documentId);
 
 		// Submitted → UnderReview

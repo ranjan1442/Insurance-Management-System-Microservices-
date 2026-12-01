@@ -48,6 +48,16 @@ namespace ClaimService.Infrastructure.Repositories
 			_context.Claims.Update(claim);
 		}
 
+		public async Task<bool> HasActiveClaimForPolicyAsync(Guid policyId, Guid userId)
+		{
+			// A policy has an "active" claim if any claim for it is not Rejected or Closed
+			return await _context.Claims.AnyAsync(c =>
+				c.PolicyId == policyId &&
+				c.UserId == userId &&
+				c.Status != ClaimStatus.Rejected &&
+				c.Status != ClaimStatus.Closed);
+		}
+
 		public async Task<Claim?> GetClaimWithDocumentsAsync(Guid claimId)
 		{
 			return await _context.Claims

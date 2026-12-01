@@ -1,0 +1,70 @@
+<div class="auth-page">
+
+  <div class="auth-brand">
+    <a routerLink="/" class="brand-link">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="white" width="18" height="18">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+        </svg>
+      </div>
+      <span class="brand-name">Nexusure</span>
+    </a>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1 class="auth-title">Welcome back</h1>
+      <p class="auth-sub">Sign in to manage your policies and claims</p>
+    </div>
+
+    <div class="error-banner" *ngIf="errorMessage">
+      <span class="material-symbols-outlined">error_outline</span>
+      {{ errorMessage }}
+    </div>
+
+    <div class="success-banner" *ngIf="successMessage">
+      <span class="material-symbols-outlined">check_circle</span>
+      {{ successMessage }}
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="auth-form">
+
+      <div class="field">
+        <label class="field-label">Email Address <span class="req">*</span></label>
+        <input type="email" formControlName="emailId" class="field-input"
+               placeholder="you@example.com" />
+        <span class="field-err" *ngIf="emailId.touched && emailId.hasError('required')">Email is required</span>
+        <span class="field-err" *ngIf="emailId.touched && emailId.hasError('email')">Enter a valid email address</span>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label class="field-label">Password <span class="req">*</span></label>
+          <a routerLink="/forgot-password" class="forgot-link">Forgot password?</a>
+        </div>
+        <div class="input-wrap">
+          <input [type]="showPassword ? 'text' : 'password'" formControlName="password"
+                 class="field-input" placeholder="Enter your password" />
+          <button type="button" class="toggle-pw" (click)="togglePasswordVisibility()">
+            <span class="material-symbols-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+          </button>
+        </div>
+        <span class="field-err" *ngIf="password.touched && password.hasError('required')">Password is required</span>
+        <span class="field-err" *ngIf="password.touched && password.hasError('minlength')">At least 8 characters</span>
+      </div>
+
+      <button type="submit" class="btn-submit" [disabled]="isLoading">
+        <span class="spinner" *ngIf="isLoading"></span>
+        <span class="material-symbols-outlined" *ngIf="!isLoading">login</span>
+        {{ isLoading ? 'Signing in...' : 'Sign In' }}
+      </button>
+
+    </form>
+
+    <p class="auth-footer">
+      Don't have an account?
+      <a routerLink="/register" class="auth-link">Get Started Free</a>
+    </p>
+  </div>
+
+</div>

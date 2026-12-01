@@ -4,7 +4,6 @@ using ClaimService.Domain.Entities;
 using ClaimService.Domain.Enums;
 using ClaimService.Domain.IRepositories;
 using Microsoft.AspNetCore.Http;
-using System.IO.Compression;
 
 namespace ClaimService.Application.Services
 {
@@ -12,7 +11,6 @@ namespace ClaimService.Application.Services
 	{
 		private readonly IClaimRepository _claimRepository;
 
-		// Allowed file types and max size (5 MB)
 		private static readonly string[] AllowedContentTypes = { "application/pdf", "image/jpeg", "image/png", "image/jpg" };
 		private const long MaxFileSizeBytes = 5 * 1024 * 1024;
 
@@ -21,13 +19,8 @@ namespace ClaimService.Application.Services
 			_claimRepository = claimRepository;
 		}
 
-		/// <summary>
-		/// Initiates a new claim (Draft → Submitted)
-		/// Customer creates a claim for an active policy
-		/// </summary>
 		public async Task<InitiateClaimResponseDTO> InitiateClaimAsync(InitiateClaimDTO dto, Guid userId)
 		{
-			// Validate input
 			if (dto == null)
 				throw new ArgumentNullException(nameof(dto), "Claim data cannot be null");
 
@@ -40,10 +33,10 @@ namespace ClaimService.Application.Services
 			if (string.IsNullOrWhiteSpace(dto.Reason))
 				throw new ArgumentException("Reason is required", nameof(dto.Reason));
 
-			// TODO: Validate policy exists and is Active (call PolicyService via HTTP or message queue)
-			// For now, we'll assume policy validation happens at gateway level
+			var hasActiveClaim = await _claimRepository.HasActiveClaimForPolicyAsync(dto.PolicyId, userId);
+			if (hasActiveClaim)
+				throw new InvalidOperationException("A claim already exists for this policy. You cannot file another claim until the existing one is resolved (Rejected or Closed).");
 
-			// Create new claim in Draft status
 			var claim = new Claim
 			{
 				Id = Guid.NewGuid(),
@@ -56,7 +49,6 @@ namespace ClaimService.Application.Services
 				CreatedAt = DateTime.UtcNow
 			};
 
-			// Save to database
 			await _claimRepository.AddClaimAsync(claim);
 			await _claimRepository.SaveChangesAsync();
 
@@ -71,27 +63,17 @@ namespace ClaimService.Application.Services
 			};
 		}
 
-		/// <summary>
-		/// Get claim details (customer can only view their own claims)
-		/// </summary>
 		public async Task<ClaimDetailDTO> GetClaimByIdAsync(Guid claimId, Guid userId)
 		{
 			var claim = await _claimRepository.GetClaimByIdAsync(claimId)
 				?? throw new KeyNotFoundException("Claim not found");
 
-			// Verify ownership
 			if (claim.UserId != userId)
 				throw new UnauthorizedAccessException("You are not authorized to view this claim");
 
 			return MapToClaimDetailDTO(claim);
 		}
 
-		/// <summary>
-		/// Get all claims of a user with pagination
-		/// </summary>
-		/// <summary>
-		/// Get all claims of a user — returns flat list, no pagination wrapper
-		/// </summary>
 		public async Task<List<ClaimListDTO>> GetUserClaimsAsync(Guid userId, int page = 1, int pageSize = 10)
 		{
 			if (page < 1) page = 1;
@@ -111,31 +93,17 @@ namespace ClaimService.Application.Services
 			}).ToList();
 		}
 
-		/// <summary>
-		/// Get claim status (track claim progress)
-		/// </summary>
-		//public async Task<ClaimDetailDTO> GetClaimStatusAsync(Guid claimId, Guid userId)
-		//{
-		//	return await GetClaimByIdAsync(claimId, userId);
-		//}
-
-		/// <summary>
-		/// Wizard Step 2: Upload a document for a Draft claim
-		/// </summary>
 		public async Task<UploadDocumentResponseDTO> UploadDocumentAsync(Guid claimId, IFormFile file, Guid userId)
 		{
-			// Validate claim exists and belongs to user
 			var claim = await _claimRepository.GetClaimByIdAsync(claimId)
 				?? throw new KeyNotFoundException("Claim not found");
 
 			if (claim.UserId != userId)
 				throw new UnauthorizedAccessException("You are not authorized to upload documents for this claim");
 
-			// Only allow uploads while claim is in Draft
 			if (claim.Status != ClaimStatus.Draft)
 				throw new InvalidOperationException("Documents can only be uploaded while the claim is in Draft status");
 
-			// Validate file
 			if (file == null || file.Length == 0)
 				throw new ArgumentException("File is empty or not provided");
 
@@ -145,21 +113,17 @@ namespace ClaimService.Application.Services
 			if (!AllowedContentTypes.Contains(file.ContentType.ToLower()))
 				throw new ArgumentException("Only PDF, JPG, and PNG files are allowed");
 
-			// Build storage path: uploads/claims/{claimId}/
 			var uploadFolder = Path.Combine("uploads", "claims", claimId.ToString());
 			Directory.CreateDirectory(uploadFolder);
 
-			// Unique stored file name to avoid collisions
 			var storedFileName = $"{Guid.NewGuid()}_{Path.GetFileName(file.FileName)}";
 			var filePath = Path.Combine(uploadFolder, storedFileName);
 
-			// Save file to disk
 			using (var stream = new FileStream(filePath, FileMode.Create))
 			{
 				await file.CopyToAsync(stream);
 			}
 
-			// Save document record to DB
 			var document = new ClaimDocument
 			{
 				Id = Guid.NewGuid(),
@@ -174,10 +138,8 @@ namespace ClaimService.Application.Services
 
 			await _claimRepository.AddDocumentAsync(document);
 
-			// Update claim's UpdatedAt
 			claim.UpdatedAt = DateTime.UtcNow;
 			await _claimRepository.UpdateClaimAsync(claim);
-
 			await _claimRepository.SaveChangesAsync();
 
 			return new UploadDocumentResponseDTO
@@ -192,9 +154,6 @@ namespace ClaimService.Application.Services
 			};
 		}
 
-		/// <summary>
-		/// Get all documents uploaded for a claim
-		/// </summary>
 		public async Task<List<ClaimDocumentDTO>> GetClaimDocumentsAsync(Guid claimId, Guid userId, bool isAdmin = false)
 		{
 			var claim = await _claimRepository.GetClaimByIdAsync(claimId)
@@ -215,9 +174,6 @@ namespace ClaimService.Application.Services
 			}).ToList();
 		}
 
-		/// <summary>
-		/// Delete a document from a Draft claim (customer can only delete from their own claims)
-		/// </summary>
 		public async Task DeleteDocumentAsync(Guid claimId, Guid documentId, Guid userId)
 		{
 			var claim = await _claimRepository.GetClaimByIdAsync(claimId)
@@ -235,41 +191,30 @@ namespace ClaimService.Application.Services
 			if (document.ClaimId != claimId)
 				throw new InvalidOperationException("Document does not belong to this claim");
 
-			// Delete the physical file from disk
 			if (File.Exists(document.FilePath))
 			{
 				try { File.Delete(document.FilePath); }
-				catch { /* Log but don't fail — DB record removal is more important */ }
+				catch { }
 			}
 
-			// Remove from database
 			await _claimRepository.DeleteDocumentAsync(document);
 			await _claimRepository.SaveChangesAsync();
 		}
 
-		/// <summary>
-		/// Wizard Step 3: Submit the claim (Draft → Submitted)
-		/// Customer confirms and sends the claim for admin review.
-		/// Requires at least one document to be uploaded.
-		/// </summary>
 		public async Task<SubmitClaimResponseDTO> SubmitClaimAsync(Guid claimId, Guid userId)
 		{
-			// Fetch claim with documents in one query
 			var claim = await _claimRepository.GetClaimWithDocumentsAsync(claimId)
 				?? throw new KeyNotFoundException("Claim not found");
 
 			if (claim.UserId != userId)
 				throw new UnauthorizedAccessException("You are not authorized to submit this claim");
 
-			// Can only submit a Draft claim
 			if (claim.Status != ClaimStatus.Draft)
 				throw new InvalidOperationException($"Claim cannot be submitted. Current status is '{claim.Status}'. Only Draft claims can be submitted.");
 
-			// Must have at least one document
 			if (!claim.Documents.Any())
 				throw new InvalidOperationException("At least one supporting document must be uploaded before submitting the claim");
 
-			// Transition: Draft → Submitted
 			claim.Status = ClaimStatus.Submitted;
 			claim.SubmittedAt = DateTime.UtcNow;
 			claim.UpdatedAt = DateTime.UtcNow;
@@ -289,64 +234,7 @@ namespace ClaimService.Application.Services
 
 		// ── Admin operations ─────────────────────────────────────────────────
 
-		/// <summary>
-		/// Download all documents for a claim as a ZIP stream.
-		/// - Customer: can only download their own claim's documents
-		/// - Admin: isAdmin=true skips ownership check
-		/// - Single document: returns the file directly (no ZIP)
-		/// - Multiple documents: returns a ZIP archive
-		/// </summary>
-		public async Task<(Stream ZipStream, string FileName)> DownloadClaimDocumentsAsync(Guid claimId, Guid userId, bool isAdmin = false)
-		{
-			var claim = await _claimRepository.GetClaimWithDocumentsAsync(claimId)
-				?? throw new KeyNotFoundException("Claim not found");
-
-			// Ownership check — skip for admin
-			if (!isAdmin && claim.UserId != userId)
-				throw new UnauthorizedAccessException("You are not authorized to download documents for this claim");
-
-			if (!claim.Documents.Any())
-				throw new InvalidOperationException("No documents found for this claim");
-
-			// Single document — return the file directly
-			if (claim.Documents.Count == 1)
-			{
-				var doc = claim.Documents.First();
-
-				if (!File.Exists(doc.FilePath))
-					throw new FileNotFoundException($"File '{doc.FileName}' not found on server");
-
-				var fileStream = new FileStream(doc.FilePath, FileMode.Open, FileAccess.Read);
-				return (fileStream, doc.FileName);
-			}
-
-			// Multiple documents — bundle into a ZIP in memory
-			var memoryStream = new MemoryStream();
-
-			using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
-			{
-				foreach (var doc in claim.Documents)
-				{
-					if (!File.Exists(doc.FilePath))
-						continue; // skip missing files, don't fail the whole download
-
-					var entry = archive.CreateEntry(doc.FileName, CompressionLevel.Fastest);
-					using var entryStream = entry.Open();
-					using var fileStream = new FileStream(doc.FilePath, FileMode.Open, FileAccess.Read);
-					await fileStream.CopyToAsync(entryStream);
-				}
-			}
-
-			memoryStream.Position = 0;
-			var zipFileName = $"claim_{claimId}_documents.zip";
-			return (memoryStream, zipFileName);
-		}
-
-
-
-
-
-		public async Task<(Stream FileStream, string FileName, string ContentType)> DownloadSingleDocumentAsync(Guid documentId, Guid claimId)
+		public async Task<(Stream FileStream, string FileName, string ContentType)> ViewSingleDocumentAsync(Guid documentId, Guid claimId)
 		{
 			var doc = await _claimRepository.GetDocumentByIdAsync(documentId)
 				?? throw new KeyNotFoundException("Document not found");
@@ -365,10 +253,8 @@ namespace ClaimService.Application.Services
 		{
 			if (filter.Page < 1) filter.Page = 1;
 
-			// If admin provided no filters, return everything (no pagination cap)
-			// If filters are applied, enforce a reasonable page size cap
 			if (!filter.IsEmpty && filter.PageSize == int.MaxValue)
-				filter.PageSize = 10; // sensible default when filtering
+				filter.PageSize = 10;
 			else if (filter.PageSize < 1)
 				filter.PageSize = 10;
 
@@ -523,7 +409,6 @@ namespace ClaimService.Application.Services
 			return new ClaimActionResponseDTO { ClaimId = claim.Id, Status = claim.Status.ToString(), Message = "Claim closed successfully" };
 		}
 
-		// Helper method to map Claim entity to ClaimDetailDTO
 		private ClaimDetailDTO MapToClaimDetailDTO(Claim claim)
 		{
 			return new ClaimDetailDTO

@@ -9,8 +9,24 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using PolicyService.Api.Middleware;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((ctx, config) =>
+{
+	config
+		.ReadFrom.Configuration(ctx.Configuration)
+		.Enrich.FromLogContext()
+		.Enrich.WithProperty("Service", "PolicyService")
+		.WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}")
+		.WriteTo.File(
+			path: "logs/log-.txt",
+			rollingInterval: RollingInterval.Day,
+			retainedFileCountLimit: 7,
+			outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] [{Service}] {Message:lj}{NewLine}{Exception}"
+		);
+});
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -116,6 +132,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseMiddleware<GlobalExceptionMiddleware>();
+app.UseSerilogRequestLogging();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

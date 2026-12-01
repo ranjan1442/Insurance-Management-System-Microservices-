@@ -72,35 +72,6 @@ namespace AdminService.Infrastructure.Clients
 			return wrapper!.Data!;
 		}
 
-
-
-		public async Task<(Stream Stream, string FileName, string ContentType)> DownloadDocumentsAsync(Guid claimId)
-		{
-			var request = BuildRequest(HttpMethod.Get, $"/api/admin/claims/{claimId}/documents/download");
-
-			// ResponseHeadersRead = start reading as soon as headers arrive, don't buffer the whole file
-			var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
-			await EnsureSuccessAsync(response);
-
-			// Extract filename from Content-Disposition header: attachment; filename="claim_xxx.zip"
-			var contentDisposition = response.Content.Headers.ContentDisposition;
-			var fileName = contentDisposition?.FileNameStar
-				?? contentDisposition?.FileName
-				?? $"claim_{claimId}_documents";
-
-			// Strip surrounding quotes if present
-			fileName = fileName.Trim('"');
-
-			var contentType = response.Content.Headers.ContentType?.MediaType
-				?? "application/octet-stream";
-
-			var stream = await response.Content.ReadAsStreamAsync();
-			return (stream, fileName, contentType);
-		}
-
-
-
-
 		public async Task<(Stream Stream, string FileName, string ContentType)> ViewDocumentAsync(Guid claimId, Guid documentId)
 		{
 			var request = BuildRequest(HttpMethod.Get, $"/api/admin/claims/{claimId}/documents/{documentId}/view");

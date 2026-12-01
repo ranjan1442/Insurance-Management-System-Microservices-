@@ -13,11 +13,8 @@ namespace ClaimService.Application.IServices
 		Task<List<ClaimDocumentDTO>> GetClaimDocumentsAsync(Guid claimId, Guid userId, bool isAdmin = false);
 		Task DeleteDocumentAsync(Guid claimId, Guid documentId, Guid userId);
 
-		// Download all documents for a claim as a ZIP
-		Task<(Stream ZipStream, string FileName)> DownloadClaimDocumentsAsync(Guid claimId, Guid userId, bool isAdmin = false);
-
-		// Download a single document by ID for viewing
-		Task<(Stream FileStream, string FileName, string ContentType)> DownloadSingleDocumentAsync(Guid documentId, Guid claimId);
+		// View a single document by ID (inline)
+		Task<(Stream FileStream, string FileName, string ContentType)> ViewSingleDocumentAsync(Guid documentId, Guid claimId);
 
 		// Wizard Step 3: Submit Claim → Status = Submitted
 		Task<SubmitClaimResponseDTO> SubmitClaimAsync(Guid claimId, Guid userId);
